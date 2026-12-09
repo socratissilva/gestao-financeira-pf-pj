@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  CATEGORIAS_DESPESA,
+  criarChaveCategoriaDespesa,
+  getCategoriaDespesaLabel,
+  normalizarCategoriaDespesa,
+  SUBCATEGORIAS_DESPESA,
+} from "../constants/categorias-despesas";
+
+test("mantém categorias principais e subseções em ordem alfabética", () => {
+  const isOrdenado = (labels: string[]) =>
+    labels.every(
+      (label, index) =>
+        index === 0 || labels[index - 1].localeCompare(label, "pt-BR") <= 0
+    );
+
+  assert.equal(isOrdenado(CATEGORIAS_DESPESA.map(({ label }) => label)), true);
+  for (const opcoes of Object.values(SUBCATEGORIAS_DESPESA)) {
+    assert.equal(isOrdenado(opcoes.map(({ label }) => label)), true);
+  }
+});
+
+test("inclui Ajuste(Cartões), Outros e as subseções definidas para despesas", () => {
+  assert.ok(CATEGORIAS_DESPESA.some(({ label }) => label === "Ajuste(Cartões)"));
+  assert.ok(CATEGORIAS_DESPESA.some(({ value }) => value === "OUTROS"));
+  assert.deepEqual(
+    SUBCATEGORIAS_DESPESA.MORADIA.map(({ label }) => label),
+    ["Água", "Cama, Mesa e Banho", "Internet", "Luz", "Manutenção da Casa", "Outros"]
+  );
+  assert.deepEqual(
+    SUBCATEGORIAS_DESPESA.VIAGEM.map(({ label }) => label),
+    ["Alimentação", "Hospedagem", "Outros", "Transporte"]
+  );
+});
+
+test("normaliza categorias históricas para as novas categorias e subseções", () => {
+  assert.deepEqual(normalizarCategoriaDespesa("AGUA"), {
+    categoria: "MORADIA",
+    subcategoria: "AGUA",
+  });
+  assert.equal(
+    criarChaveCategoriaDespesa("VIAGEM_TRANSPORTE"),
+    "VIAGEM::TRANSPORTE"
+  );
+  assert.equal(
+    getCategoriaDespesaLabel("MORADIA::AGUA"),
+    "Moradia - Água"
+  );
+});

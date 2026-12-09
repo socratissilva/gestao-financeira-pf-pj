@@ -13,6 +13,8 @@ export interface IDespesaPrevista extends Document {
 
   categoria: string;
 
+  subcategoria: string;
+
   valor: number;
 
   dataVencimento?: Date;
@@ -62,6 +64,11 @@ const DespesaPrevistaSchema =
       categoria: {
         type: String,
         required: true,
+      },
+
+      subcategoria: {
+        type: String,
+        default: "",
       },
 
       valor: {

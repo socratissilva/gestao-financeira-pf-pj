@@ -8,13 +8,16 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 // import { CARTOES } from "@/constants/cartoes";
-import { CATEGORIAS_DESPESA }
-    from "@/constants/categorias-despesas";
+import {
+    CATEGORIAS_DESPESA,
+    SUBCATEGORIAS_DESPESA,
+} from "@/constants/categorias-despesas";
 
 
 interface FormData {
     mesAno: string;
     categoria: string;
+    subcategoria: string;
     valor: string;
 
     dataVencimento: string;
@@ -48,6 +51,7 @@ export default function NovoGanho() {
     const [formData, setFormData] = useState<FormData>({
         mesAno: `${anoAtual}-${mesAtual}`,
         categoria: "MORADIA",
+        subcategoria: "",
         valor: "",
         dataVencimento: "",
         formaPagamento: "PIX",
@@ -141,16 +145,21 @@ export default function NovoGanho() {
 
         setFormData((prev) => ({
             ...prev,
-            [name]:
-                type === "checkbox"
-                    ? (e.target as HTMLInputElement).checked
-                    : value,
+            ...(name === "categoria"
+                ? { categoria: value, subcategoria: "" }
+                : {
+                    [name]:
+                        type === "checkbox"
+                            ? (e.target as HTMLInputElement).checked
+                            : value,
+                }),
         }));
 
-        if (errors[name as keyof FormData]) {
+        if (errors[name as keyof FormData] || name === "categoria") {
             setErrors((prev) => ({
                 ...prev,
                 [name]: "",
+                ...(name === "categoria" ? { subcategoria: "" } : {}),
             }));
         }
     };
@@ -164,6 +173,13 @@ export default function NovoGanho() {
 
         if (!formData.categoria) {
             newErrors.categoria = "Categoria é obrigatória";
+        }
+
+        if (
+            SUBCATEGORIAS_DESPESA[formData.categoria]?.length &&
+            !formData.subcategoria
+        ) {
+            newErrors.subcategoria = "Subcategoria é obrigatória";
         }
 
         if (!formData.valor) {
@@ -222,6 +238,7 @@ export default function NovoGanho() {
                 body: JSON.stringify({
                     mesAno: formData.mesAno,
                     categoria: formData.categoria,
+                    subcategoria: formData.subcategoria,
                     valor: Number(formData.valor),
 
                     dataVencimento: formData.dataVencimento,
@@ -353,6 +370,33 @@ export default function NovoGanho() {
                                     ))}
                                 </select>
                             </div>
+                            {SUBCATEGORIAS_DESPESA[formData.categoria]?.length ? (
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700">
+                                        Subcategoria *
+                                    </label>
+                                    <select
+                                        name="subcategoria"
+                                        value={formData.subcategoria}
+                                        onChange={handleChange}
+                                        className="mt-2 w-full rounded-lg border border-slate-300 px-4 py-2 text-sm"
+                                    >
+                                        <option value="" disabled>
+                                            Selecione uma subcategoria
+                                        </option>
+                                        {SUBCATEGORIAS_DESPESA[formData.categoria].map((subcategoria) => (
+                                            <option key={subcategoria.value} value={subcategoria.value}>
+                                                {subcategoria.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {errors.subcategoria && (
+                                        <p className="mt-1 text-sm text-red-600">
+                                            {errors.subcategoria}
+                                        </p>
+                                    )}
+                                </div>
+                            ) : null}
                         </div>
 
                         {/* VALOR */}

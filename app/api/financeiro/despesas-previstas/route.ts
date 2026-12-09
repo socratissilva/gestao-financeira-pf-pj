@@ -105,6 +105,7 @@ export async function POST(req: Request) {
       mesAnoFim,
       recorrente,
       categoria,
+      subcategoria,
       valor,
       valorPago,
       dataPagamento,
@@ -197,6 +198,7 @@ export async function POST(req: Request) {
         ),
 
         categoria,
+        subcategoria: subcategoria || "",
 
         valor: Number(valor),
 
@@ -293,6 +295,7 @@ export async function POST(req: Request) {
         ),
 
         categoria,
+        subcategoria: subcategoria || "",
 
         valor: Number(valor),
 

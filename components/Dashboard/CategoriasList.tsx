@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { getCategoriaDespesaLabel } from "@/constants/categorias-despesas";
 
 interface CategoriasListaProps {
   dados: Array<{
@@ -27,6 +28,13 @@ export function CategoriasList({
   const [categoriaLocal, setCategoriaLocal] = useState("");
   const categoriaAtual = categoriaSelecionada ?? categoriaLocal;
   const categoriasDisponiveis = opcoesFiltro ?? dados;
+  const categoriasDisponiveisOrdenadas = [...categoriasDisponiveis].sort(
+    (a, b) =>
+      getCategoriaDespesaLabel(a.name).localeCompare(
+        getCategoriaDespesaLabel(b.name),
+        "pt-BR"
+      )
+  );
   const filtroAtivo = categoriasDisponiveis.some(
     (item) => item.name === categoriaAtual
   );
@@ -58,9 +66,9 @@ export function CategoriasList({
               className="min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 focus:border-blue-500 focus:outline-none"
             >
               <option value="">Top {limite} categorias</option>
-              {categoriasDisponiveis.map((item) => (
+              {categoriasDisponiveisOrdenadas.map((item) => (
                 <option key={item.name} value={item.name}>
-                  {item.name}
+                  {getCategoriaDespesaLabel(item.name)}
                 </option>
               ))}
             </select>
@@ -75,7 +83,9 @@ export function CategoriasList({
             return (
               <div key={index} className="flex items-center justify-between">
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-gray-700">{item.name}</p>
+                  <p className="text-sm font-medium text-gray-700">
+                    {getCategoriaDespesaLabel(item.name)}
+                  </p>
                   <div className="w-full bg-gray-200 rounded-full h-2 mt-1">
                     <div
                       className="bg-gradient-to-r from-blue-500 to-blue-600 h-2 rounded-full"

@@ -76,6 +76,7 @@ export async function PUT(req: Request, context: { params: Promise<{ id: string 
         const {
             mesAno,
             categoria,
+            subcategoria,
             valor,
             dataVencimento,
             formaPagamento,
@@ -156,6 +157,8 @@ export async function PUT(req: Request, context: { params: Promise<{ id: string 
                 mesAno: new Date(`${mesAno}-01`),
 
                 categoria,
+
+                subcategoria: subcategoria || "",
 
                 valor: valorDespesa,
 

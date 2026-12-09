@@ -7,7 +7,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { CATEGORIAS_DESPESA_LABEL } from "@/constants/categorias-despesas";
+import { getCategoriaDespesaLabel } from "@/constants/categorias-despesas";
 import { formatCurrency } from "@/utils/formatCurrency";
 
 interface DashboardCategoryEvolutionChartProps {
@@ -30,7 +30,7 @@ export function DashboardCategoryEvolutionChart({
   categoria,
   data,
 }: DashboardCategoryEvolutionChartProps) {
-  const categoriaLabel = CATEGORIAS_DESPESA_LABEL[categoria] ?? categoria;
+  const categoriaLabel = getCategoriaDespesaLabel(categoria);
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6">

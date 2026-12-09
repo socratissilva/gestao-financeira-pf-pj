@@ -7,6 +7,7 @@ import { connectDB } from "@/lib/mongodb";
 import ReceitaPrevista from "@/models/ReceitaPrevista";
 import ReceitaRealizada from "@/models/ReceitaRealizada";
 import DespesaPrevista from "@/models/DespesaPrevista";
+import { criarChaveCategoriaDespesa } from "@/constants/categorias-despesas";
 
 export const runtime = "nodejs";
 
@@ -364,17 +365,21 @@ export async function GET(req: Request) {
     despesas_previstas.forEach((d) => {
       const valor = getValorDespesa(d);
       const mesAno = getMesAnoFormatted(d.mesAno);
+      const categoria = criarChaveCategoriaDespesa(
+        d.categoria,
+        d.subcategoria || ""
+      );
 
-      gastosPorCategoria[d.categoria] =
-        (gastosPorCategoria[d.categoria] || 0) +
+      gastosPorCategoria[categoria] =
+        (gastosPorCategoria[categoria] || 0) +
         valor;
 
-      if (!gastosPorCategoriaMes[d.categoria]) {
-        gastosPorCategoriaMes[d.categoria] = {};
+      if (!gastosPorCategoriaMes[categoria]) {
+        gastosPorCategoriaMes[categoria] = {};
       }
 
-      gastosPorCategoriaMes[d.categoria][mesAno] =
-        (gastosPorCategoriaMes[d.categoria][mesAno] || 0) + valor;
+      gastosPorCategoriaMes[categoria][mesAno] =
+        (gastosPorCategoriaMes[categoria][mesAno] || 0) + valor;
 
       metodosPagamento[d.formaPagamento] =
         (metodosPagamento[d.formaPagamento] || 0) +

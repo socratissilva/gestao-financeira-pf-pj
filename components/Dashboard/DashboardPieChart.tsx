@@ -1,5 +1,5 @@
 import { PieChart, Pie, Cell, Legend, Tooltip, ResponsiveContainer } from "recharts";
-import { CATEGORIAS_DESPESA_LABEL } from "@/constants/categorias-despesas";
+import { getCategoriaDespesaLabel } from "@/constants/categorias-despesas";
 
 interface PieChartProps {
   data: Array<{
@@ -37,11 +37,13 @@ export function DashboardPieChart({
   data,
   title,
   colors = CORES_PADRAO,
-  categoryLabels = CATEGORIAS_DESPESA_LABEL,
+  categoryLabels,
 }: PieChartProps) {
   const dadosFormatados = data.map((item) => ({
     ...item,
-    name: categoryLabels[item.name] ?? item.name,
+    name: categoryLabels
+      ? categoryLabels[item.name] ?? item.name
+      : getCategoriaDespesaLabel(item.name),
   }));
 
   const CustomTooltip = ({ active, payload }: any) => {

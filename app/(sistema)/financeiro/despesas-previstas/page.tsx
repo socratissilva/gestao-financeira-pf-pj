@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { CARTOES } from "@/constants/cartoes";
-import { CATEGORIAS_DESPESA_LABEL } from "@/constants/categorias-despesas";
+import { getCategoriaDespesaLabel } from "@/constants/categorias-despesas";
 
 const hoje = new Date();
 
@@ -423,6 +423,7 @@ export default function DespesasPage() {
                         body: JSON.stringify({
                             mesAno: formatMesAno(item.mesAno || item.dataProjecao),
                             categoria: item.categoria,
+                            subcategoria: item.subcategoria || "",
                             valor: Number(item.valor || 0),
                             dataVencimento: formatDateInput(item.dataVencimento),
                             formaPagamento: item.formaPagamento,
@@ -478,7 +479,7 @@ export default function DespesasPage() {
 
     const reverterPagamentoDespesa = async (item: any) => {
         const confirmado = window.confirm(
-            `Deseja reverter o pagamento da despesa ${CATEGORIAS_DESPESA_LABEL[item.categoria] ?? item.categoria}?`
+            `Deseja reverter o pagamento da despesa ${getCategoriaDespesaLabel(item.categoria, item.subcategoria || "")}?`
         );
 
         if (!confirmado) return;
@@ -497,6 +498,7 @@ export default function DespesasPage() {
                 body: JSON.stringify({
                     mesAno: formatMesAno(item.mesAno || item.dataProjecao),
                     categoria: item.categoria,
+                    subcategoria: item.subcategoria || "",
                     valor: Number(item.valor || 0),
                     dataVencimento: formatDateInput(item.dataVencimento),
                     formaPagamento: item.formaPagamento,
@@ -564,6 +566,7 @@ export default function DespesasPage() {
                         body: JSON.stringify({
                             mesAno: formatMesAno(item.mesAno || item.dataProjecao),
                             categoria: item.categoria,
+                            subcategoria: item.subcategoria || "",
                             valor: Number(item.valor || 0),
                             dataVencimento: formatDateInput(item.dataVencimento),
                             formaPagamento: item.formaPagamento,
@@ -1054,7 +1057,7 @@ export default function DespesasPage() {
                                                                                 >
                                                                                     <div>
                                                                                         <p className="font-medium text-slate-800">
-                                                                                            {CATEGORIAS_DESPESA_LABEL[item.categoria] ?? item.categoria}
+                                                                                            {getCategoriaDespesaLabel(item.categoria, item.subcategoria || "")}
                                                                                         </p>
                                                                                         <div className="flex items-center gap-2">
                                                                                             <p className="text-xs text-slate-500">
@@ -1136,7 +1139,7 @@ export default function DespesasPage() {
 
                                                     <td className="px-4 py-3">
 
-                                                        {CATEGORIAS_DESPESA_LABEL[despesa.categoria] ?? despesa.categoria}
+                                                        {getCategoriaDespesaLabel(despesa.categoria, despesa.subcategoria || "")}
 
                                                     </td>
 
