@@ -27,7 +27,7 @@ export default function NovoGanho() {
 
     const [formData, setFormData] = useState<FormData>({
         mesAno: new Date().toISOString().slice(0, 7),
-        categoria: "RENDA_1",
+        categoria: "",
         valor: "",
 
         valorRecebido: "",

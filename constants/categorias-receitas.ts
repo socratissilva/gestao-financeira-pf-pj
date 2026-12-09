@@ -1,22 +1,26 @@
-/// Este arquivo é para centralizar as categorias de receitas previstas, garantindo consistência e facilidade de manutenção.    
 export const CATEGORIAS = [
-  { value: "RENDA_1", label: "Renda 1" },
-  { value: "TICKET", label: "Ticket" },
-  { value: "RENDA_2", label: "Renda 2" },
   { value: "DECIMO", label: "13º Salário" },
   { value: "FERIAS", label: "Férias" },
-  { value: "RESGATE", label: "Resgate" },
   { value: "OUTROS", label: "Outros" },
+  { value: "RENDA_FIXA_KATIA", label: "Renda Fixa Katia" },
+  { value: "RENDA_FIXA_SOCRATIS", label: "Renda Fixa Socratis" },
+  { value: "RENDA_VARIAVEL_KATIA", label: "Renda Variável Katia" },
+  { value: "RENDA_VARIAVEL_SOCRATIS", label: "Renda Variável Sócratis" },
+  { value: "RESGATE", label: "Resgate" },
+  { value: "TICKET", label: "Ticket" },
 ] as const;
 
-/**
- * Map para exibição rápida (tabela, detalhes, etc)
- */
-export const CATEGORIAS_LABEL = Object.fromEntries(
-  CATEGORIAS.map((c) => [c.value, c.label])
-) as Record<string, string>;
+const CATEGORIAS_ANTIGAS_LABEL = {
+  RENDA_1: "Renda 1",
+  RENDA_2: "Renda 2",
+};
 
-/**
- * Tipagem opcional (vai te ajudar depois)
- */
+export const CATEGORIAS_LABEL = {
+  ...Object.fromEntries(CATEGORIAS.map((categoria) => [
+    categoria.value,
+    categoria.label,
+  ])),
+  ...CATEGORIAS_ANTIGAS_LABEL,
+} as Record<string, string>;
+
 export type CategoriaValue = (typeof CATEGORIAS)[number]["value"];

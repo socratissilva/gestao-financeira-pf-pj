@@ -10,7 +10,10 @@ import {
     useRouter,
     useParams,
 } from "next/navigation";
-import { CATEGORIAS } from "@/constants/categorias-receitas";
+import {
+    CATEGORIAS,
+    CATEGORIAS_LABEL,
+} from "@/constants/categorias-receitas";
 import ReceitaRealizada from "@/models/ReceitaRealizada";
 
 interface FormData {
@@ -28,7 +31,7 @@ export default function NovoGanho() {
 
     const [formData, setFormData] = useState<FormData>({
         mesAno: `${mesAtual}-${anoAtual}`,
-        categoria: "RENDA_1",
+        categoria: "",
         valor: "",
         observacao: "",
     });
@@ -235,6 +238,13 @@ export default function NovoGanho() {
                                     <option value="" disabled>
                                         Selecione uma categoria
                                     </option>
+
+                                    {formData.categoria &&
+                                        !CATEGORIAS.some((cat) => cat.value === formData.categoria) && (
+                                            <option value={formData.categoria}>
+                                                {CATEGORIAS_LABEL[formData.categoria] ?? formData.categoria}
+                                            </option>
+                                        )}
 
                                     {CATEGORIAS.map((cat) => (
                                         <option key={cat.value} value={cat.value}>

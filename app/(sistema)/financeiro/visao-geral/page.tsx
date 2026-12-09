@@ -6,6 +6,7 @@ import PageHeader from "@/components/PageHeader/PageHeader";
 import { KPICard } from "@/components/Dashboard/KPICard";
 import { ReceitaDespesaChart } from "@/components/Dashboard/ReceitaDespesaChart";
 import { DashboardPieChart } from "@/components/Dashboard/DashboardPieChart";
+import { DashboardRevenueSourcesChart } from "@/components/Dashboard/DashboardRevenueSourcesChart";
 import { DashboardCategoryEvolutionChart } from "@/components/Dashboard/DashboardCategoryEvolutionChart";
 import { CategoriasList } from "@/components/Dashboard/CategoriasList";
 import { SaldoChart } from "@/components/Dashboard/SaldoChart";
@@ -55,6 +56,12 @@ interface DashboardData {
     receitasPorCategoria: Array<{
       name: string;
       value: number;
+    }>;
+
+    receitasPorCategoriaComparativo: Array<{
+      name: string;
+      prevista: number;
+      realizada: number;
     }>;
 
     metodosPagamento: Array<{
@@ -657,9 +664,8 @@ export default function VisaoGeralFinanceiro() {
             data={graficos.gastosPorCategoria}
             title="Distribuição de Gastos por Categoria"
           />
-          <DashboardPieChart
-            data={graficos.receitasPorCategoria}
-            title="Distribuição de Receitas por Categoria"
+          <DashboardRevenueSourcesChart
+            data={graficos.receitasPorCategoriaComparativo}
             categoryLabels={CATEGORIAS_LABEL}
           />
         </div>

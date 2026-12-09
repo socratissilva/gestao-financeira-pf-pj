@@ -360,6 +360,7 @@ export async function GET(req: Request) {
     const gastosPorCategoria: Record<string, number> = {};
     const gastosPorCategoriaMes: Record<string, Record<string, number>> = {};
     const receitasPorCategoria: Record<string, number> = {};
+    const receitasRealizadasPorCategoria: Record<string, number> = {};
     const metodosPagamento: Record<string, number> = {};
 
     despesas_previstas.forEach((d) => {
@@ -392,6 +393,12 @@ export async function GET(req: Request) {
         getValorReceita(r);
     });
 
+    receitas_realizadas.forEach((r) => {
+      receitasRealizadasPorCategoria[r.categoria] =
+        (receitasRealizadasPorCategoria[r.categoria] || 0) +
+        r.valor;
+    });
+
     const dadosCategoria = Object.entries(
       gastosPorCategoria
     ).map(([name, value]) => ({ name, value }));
@@ -399,6 +406,19 @@ export async function GET(req: Request) {
     const dadosReceitasCategoria = Object.entries(
       receitasPorCategoria
     ).map(([name, value]) => ({ name, value }));
+
+    const categoriasReceita = new Set([
+      ...Object.keys(receitasPorCategoria),
+      ...Object.keys(receitasRealizadasPorCategoria),
+    ]);
+
+    const dadosReceitasCategoriaComparativo = [...categoriasReceita].map(
+      (name) => ({
+        name,
+        prevista: receitasPorCategoria[name] || 0,
+        realizada: receitasRealizadasPorCategoria[name] || 0,
+      })
+    );
 
     const dadosMetodos = Object.entries(
       metodosPagamento
@@ -448,6 +468,8 @@ export async function GET(req: Request) {
           gastosPorCategoria: dadosCategoria,
           receitasPorCategoria:
             dadosReceitasCategoria,
+          receitasPorCategoriaComparativo:
+            dadosReceitasCategoriaComparativo,
           metodosPagamento: dadosMetodos,
           topCategorias,
           despesasPorCategoriaMes: dadosDespesasPorCategoriaMes,

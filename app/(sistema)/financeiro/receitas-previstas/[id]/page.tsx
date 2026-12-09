@@ -7,7 +7,10 @@ import { ChevronLeft, Save } from "lucide-react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { useRouter, useParams } from "next/navigation";
-import { CATEGORIAS } from "@/constants/categorias-receitas";
+import {
+    CATEGORIAS,
+    CATEGORIAS_LABEL,
+} from "@/constants/categorias-receitas";
 
 interface FormData {
     mesAno: string;
@@ -193,6 +196,13 @@ export default function EditarReceita() {
                                     <option value="" disabled>
                                         Selecione uma categoria
                                     </option>
+
+                                    {formData.categoria &&
+                                        !CATEGORIAS.some((cat) => cat.value === formData.categoria) && (
+                                            <option value={formData.categoria}>
+                                                {CATEGORIAS_LABEL[formData.categoria] ?? formData.categoria}
+                                            </option>
+                                        )}
 
                                     {CATEGORIAS.map((cat) => (
                                         <option key={cat.value} value={cat.value}>

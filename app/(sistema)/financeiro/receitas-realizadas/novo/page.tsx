@@ -25,7 +25,7 @@ export default function NovoGanho() {
 
     const [formData, setFormData] = useState<FormData>({
         mesAno: `${mesAtual}-${anoAtual}`,
-        categoria: "RENDA_1",
+        categoria: "",
         valor: "",
         observacao: "",
     });
