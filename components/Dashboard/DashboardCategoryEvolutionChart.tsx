@@ -12,6 +12,7 @@ import { formatCurrency } from "@/utils/formatCurrency";
 
 interface DashboardCategoryEvolutionChartProps {
   categoria: string;
+  mode: "previstos" | "reais";
   data: Array<{
     mes: string;
     valor: number;
@@ -28,6 +29,7 @@ function formatMonth(mes: string) {
 
 export function DashboardCategoryEvolutionChart({
   categoria,
+  mode,
   data,
 }: DashboardCategoryEvolutionChartProps) {
   const categoriaLabel = getCategoriaDespesaLabel(categoria);
@@ -35,7 +37,7 @@ export function DashboardCategoryEvolutionChart({
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6">
       <h3 className="mb-4 text-lg font-bold text-gray-800">
-        Evolução de {categoriaLabel}
+        Evolução {mode === "previstos" ? "prevista" : "paga"} de {categoriaLabel}
       </h3>
       {data.length > 0 ? (
         <ResponsiveContainer width="100%" height={300}>
@@ -61,8 +63,8 @@ export function DashboardCategoryEvolutionChart({
             />
             <Bar
               dataKey="valor"
-              name={categoriaLabel}
-              fill="#ef4444"
+              name={mode === "previstos" ? "Previsto" : "Pago"}
+              fill={mode === "previstos" ? "#ef4444" : "#10b981"}
               radius={[6, 6, 0, 0]}
             />
           </BarChart>

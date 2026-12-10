@@ -13,15 +13,16 @@ import { formatCurrency } from "@/utils/formatCurrency";
 interface DashboardRevenueSourcesChartProps {
   data: Array<{
     name: string;
-    prevista: number;
-    realizada: number;
+    value: number;
   }>;
   categoryLabels: Record<string, string>;
+  mode: "previstos" | "reais";
 }
 
 export function DashboardRevenueSourcesChart({
   data,
   categoryLabels,
+  mode,
 }: DashboardRevenueSourcesChartProps) {
   const dadosFormatados = data
     .map((item) => ({
@@ -33,10 +34,14 @@ export function DashboardRevenueSourcesChart({
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6">
       <h3 className="mb-1 text-lg font-bold text-gray-800">
-        Fontes de Receita por Categoria
+        {mode === "previstos"
+          ? "Receita Prevista por Categoria"
+          : "Receita Recebida por Categoria"}
       </h3>
       <p className="mb-4 text-sm text-gray-500">
-        Previstas e realizadas no período selecionado
+        {mode === "previstos"
+          ? "Valores provisionados no período selecionado"
+          : "Valores recebidos no período selecionado"}
       </p>
       {dadosFormatados.length > 0 ? (
         <ResponsiveContainer width="100%" height={Math.max(300, dadosFormatados.length * 42)}>
@@ -64,15 +69,9 @@ export function DashboardRevenueSourcesChart({
             />
             <Legend />
             <Bar
-              dataKey="prevista"
-              name="Prevista"
-              fill="#3b82f6"
-              radius={[0, 4, 4, 0]}
-            />
-            <Bar
-              dataKey="realizada"
-              name="Realizada"
-              fill="#10b981"
+              dataKey="value"
+              name={mode === "previstos" ? "Prevista" : "Recebida"}
+              fill={mode === "previstos" ? "#3b82f6" : "#10b981"}
               radius={[0, 4, 4, 0]}
             />
           </BarChart>

@@ -23,22 +23,22 @@ function getMesAnoFormatted(date: Date): string {
   return `${year}-${month}`;
 }
 
-function getValorReceita(receita: {
+function getValorReceitaPrevista(receita: {
   valor: number;
-  valorRecebido?: number | null;
 }) {
-  return receita.valorRecebido != null
-    ? receita.valorRecebido
-    : receita.valor;
+  return Number(receita.valor ?? 0);
 }
 
-function getValorDespesa(despesa: {
-  valor: number;
-  valorPago?: number | null;
+function getValorReceitaRecebida(receita: {
+  valorRecebido?: number | null;
 }) {
-  return despesa.valorPago != null
-    ? despesa.valorPago
-    : despesa.valor;
+  return Number(receita.valorRecebido ?? 0);
+}
+
+function getValorDespesaPrevista(despesa: {
+  valor: number;
+}) {
+  return Number(despesa.valor ?? 0);
 }
 
 export async function GET(req: Request) {
@@ -183,7 +183,7 @@ export async function GET(req: Request) {
     console.log(
       despesas_previstas.map((d) => ({
         id: d._id.toString(),
-        valor: getValorDespesa(d),
+        valor: getValorDespesaPrevista(d),
         mesAno: d.mesAno,
         ativa: d.ativa,
         recorrente: d.recorrente,
@@ -198,7 +198,7 @@ export async function GET(req: Request) {
         .filter((d) => getMesAnoFormatted(d.mesAno) === "2026-07")
         .map((d) => ({
           id: d._id.toString(),
-          valor: getValorDespesa(d),
+          valor: getValorDespesaPrevista(d),
           categoria: d.categoria,
           vencimento: d.dataVencimento,
           mesAno: d.mesAno,
@@ -209,7 +209,7 @@ export async function GET(req: Request) {
       "TOTAL JULHO:",
       despesas_previstas
         .filter((d) => getMesAnoFormatted(d.mesAno) === "2026-07")
-        .reduce((s, d) => s + Number(getValorDespesa(d)), 0)
+        .reduce((s, d) => s + getValorDespesaPrevista(d), 0)
     );
 
     console.log(
@@ -224,7 +224,7 @@ export async function GET(req: Request) {
     console.log(
       "TOTAL RECEITA PREVISTA:",
       receitas_previstas.reduce(
-        (s, r) => s + getValorReceita(r),
+        (s, r) => s + getValorReceitaPrevista(r),
         0
       )
     );
@@ -234,12 +234,12 @@ export async function GET(req: Request) {
     // =========================
 
     const totalReceitaPrevista = receitas_previstas.reduce(
-      (acc, r) => acc + getValorReceita(r),
+      (acc, r) => acc + getValorReceitaPrevista(r),
       0
     );
 
     const totalReceitaRecebida = receitas_previstas.reduce(
-      (acc, r) => acc + (r.valorRecebido ?? 0),
+      (acc, r) => acc + getValorReceitaRecebida(r),
       0
     );
 
@@ -251,7 +251,7 @@ export async function GET(req: Request) {
 
     const totalDespesaPrevista =
       despesas_previstas.reduce(
-        (acc, d) => acc + getValorDespesa(d),
+        (acc, d) => acc + getValorDespesaPrevista(d),
         0
       );
 
@@ -273,6 +273,7 @@ export async function GET(req: Request) {
         dadosPorMes[mesAno] = {
           mes: mesAno,
           receitaPrevista: 0,
+          receitaRecebida: 0,
           receitaRealizada: 0,
           despesaPrevista: 0,
           despesaPaga: 0,
@@ -285,7 +286,8 @@ export async function GET(req: Request) {
 
       initMes(mesAno);
 
-      dadosPorMes[mesAno].receitaPrevista += getValorReceita(r);
+      dadosPorMes[mesAno].receitaPrevista += getValorReceitaPrevista(r);
+      dadosPorMes[mesAno].receitaRecebida += getValorReceitaRecebida(r);
     });
 
     receitas_realizadas.forEach((r) => {
@@ -301,10 +303,10 @@ export async function GET(req: Request) {
 
       initMes(mesAno);
 
-      dadosPorMes[mesAno].despesaPrevista += getValorDespesa(d);
+      dadosPorMes[mesAno].despesaPrevista += getValorDespesaPrevista(d);
 
       if (d.valorPago != null) {
-        dadosPorMes[mesAno].despesaPaga += d.valorPago;
+        dadosPorMes[mesAno].despesaPaga += Number(d.valorPago);
       }
     });
 
@@ -359,12 +361,16 @@ export async function GET(req: Request) {
 
     const gastosPorCategoria: Record<string, number> = {};
     const gastosPorCategoriaMes: Record<string, Record<string, number>> = {};
+    const gastosPagosPorCategoria: Record<string, number> = {};
+    const gastosPagosPorCategoriaMes: Record<string, Record<string, number>> = {};
     const receitasPorCategoria: Record<string, number> = {};
+    const receitasRecebidasPorCategoria: Record<string, number> = {};
     const receitasRealizadasPorCategoria: Record<string, number> = {};
     const metodosPagamento: Record<string, number> = {};
+    const metodosPagamentoPagos: Record<string, number> = {};
 
     despesas_previstas.forEach((d) => {
-      const valor = getValorDespesa(d);
+      const valor = getValorDespesaPrevista(d);
       const mesAno = getMesAnoFormatted(d.mesAno);
       const categoria = criarChaveCategoriaDespesa(
         d.categoria,
@@ -385,12 +391,37 @@ export async function GET(req: Request) {
       metodosPagamento[d.formaPagamento] =
         (metodosPagamento[d.formaPagamento] || 0) +
         valor;
+
+      const valorPago = Number(d.valorPago ?? 0);
+      if (valorPago > 0) {
+        gastosPagosPorCategoria[categoria] =
+          (gastosPagosPorCategoria[categoria] || 0) + valorPago;
+
+        if (!gastosPagosPorCategoriaMes[categoria]) {
+          gastosPagosPorCategoriaMes[categoria] = {};
+        }
+
+        gastosPagosPorCategoriaMes[categoria][mesAno] =
+          (gastosPagosPorCategoriaMes[categoria][mesAno] || 0) +
+          valorPago;
+
+        metodosPagamentoPagos[d.formaPagamento] =
+          (metodosPagamentoPagos[d.formaPagamento] || 0) +
+          valorPago;
+      }
     });
 
     receitas_previstas.forEach((r) => {
       receitasPorCategoria[r.categoria] =
         (receitasPorCategoria[r.categoria] || 0) +
-        getValorReceita(r);
+        getValorReceitaPrevista(r);
+
+      const valorRecebido = getValorReceitaRecebida(r);
+      if (valorRecebido > 0) {
+        receitasRecebidasPorCategoria[r.categoria] =
+          (receitasRecebidasPorCategoria[r.categoria] || 0) +
+          valorRecebido;
+      }
     });
 
     receitas_realizadas.forEach((r) => {
@@ -403,8 +434,16 @@ export async function GET(req: Request) {
       gastosPorCategoria
     ).map(([name, value]) => ({ name, value }));
 
+    const dadosGastosPagosCategoria = Object.entries(
+      gastosPagosPorCategoria
+    ).map(([name, value]) => ({ name, value }));
+
     const dadosReceitasCategoria = Object.entries(
       receitasPorCategoria
+    ).map(([name, value]) => ({ name, value }));
+
+    const dadosReceitasRecebidasCategoria = Object.entries(
+      receitasRecebidasPorCategoria
     ).map(([name, value]) => ({ name, value }));
 
     const categoriasReceita = new Set([
@@ -424,12 +463,30 @@ export async function GET(req: Request) {
       metodosPagamento
     ).map(([name, value]) => ({ name, value }));
 
+    const dadosMetodosPagos = Object.entries(
+      metodosPagamentoPagos
+    ).map(([name, value]) => ({ name, value }));
+
     const topCategorias = [...dadosCategoria]
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 5);
+
+    const topCategoriasPagas = [...dadosGastosPagosCategoria]
       .sort((a, b) => b.value - a.value)
       .slice(0, 5);
 
     const dadosDespesasPorCategoriaMes = Object.entries(
       gastosPorCategoriaMes
+    ).flatMap(([categoria, valoresPorMes]) =>
+      Object.entries(valoresPorMes).map(([mes, valor]) => ({
+        categoria,
+        mes,
+        valor,
+      }))
+    );
+
+    const dadosDespesasPagasPorCategoriaMes = Object.entries(
+      gastosPagosPorCategoriaMes
     ).flatMap(([categoria, valoresPorMes]) =>
       Object.entries(valoresPorMes).map(([mes, valor]) => ({
         categoria,
@@ -466,13 +523,20 @@ export async function GET(req: Request) {
         graficos: {
           receitaDespesaMes: dadosGraficoMes,
           gastosPorCategoria: dadosCategoria,
+          gastosPagosPorCategoria: dadosGastosPagosCategoria,
           receitasPorCategoria:
             dadosReceitasCategoria,
+          receitasRecebidasPorCategoria:
+            dadosReceitasRecebidasCategoria,
           receitasPorCategoriaComparativo:
             dadosReceitasCategoriaComparativo,
           metodosPagamento: dadosMetodos,
+          metodosPagamentoPagos: dadosMetodosPagos,
           topCategorias,
+          topCategoriasPagas,
           despesasPorCategoriaMes: dadosDespesasPorCategoriaMes,
+          despesasPagasPorCategoriaMes:
+            dadosDespesasPagasPorCategoriaMes,
         },
       },
       { status: 200 }

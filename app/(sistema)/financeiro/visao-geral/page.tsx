@@ -17,7 +17,6 @@ import {
   TrendingUp,
   TrendingDown,
   DollarSign,
-  CreditCard,
 } from "lucide-react";
 
 interface DashboardData {
@@ -40,7 +39,7 @@ interface DashboardData {
 
   graficos: {
     receitaDespesaMes: Array<{
-      receitaRecebida: any;
+      receitaRecebida: number;
       mes: string;
       receitaPrevista: number;
       receitaRealizada: number;
@@ -53,7 +52,17 @@ interface DashboardData {
       value: number;
     }>;
 
+    gastosPagosPorCategoria: Array<{
+      name: string;
+      value: number;
+    }>;
+
     receitasPorCategoria: Array<{
+      name: string;
+      value: number;
+    }>;
+
+    receitasRecebidasPorCategoria: Array<{
       name: string;
       value: number;
     }>;
@@ -69,12 +78,28 @@ interface DashboardData {
       value: number;
     }>;
 
+    metodosPagamentoPagos: Array<{
+      name: string;
+      value: number;
+    }>;
+
     topCategorias: Array<{
       name: string;
       value: number;
     }>;
 
+    topCategoriasPagas: Array<{
+      name: string;
+      value: number;
+    }>;
+
     despesasPorCategoriaMes: Array<{
+      categoria: string;
+      mes: string;
+      valor: number;
+    }>;
+
+    despesasPagasPorCategoriaMes: Array<{
       categoria: string;
       mes: string;
       valor: number;
@@ -115,6 +140,8 @@ export default function VisaoGeralFinanceiro() {
   const [carregando, setCarregando] = useState(true);
   const [categoriaDespesaSelecionada, setCategoriaDespesaSelecionada] =
     useState("");
+  const [modoGrafico, setModoGrafico] =
+    useState<"previstos" | "reais">("previstos");
 
   const hoje = new Date();
 
@@ -223,6 +250,15 @@ export default function VisaoGeralFinanceiro() {
     setInitialized(true);
   }, [dados?.mesesDisponiveis]);
 
+  useEffect(() => {
+    if (
+      anosDisponiveis.length > 0 &&
+      !anosDisponiveis.includes(selectedYear)
+    ) {
+      setSelectedYear(anosDisponiveis[0]);
+    }
+  }, [anosDisponiveis, selectedYear]);
+
   async function buscarDados() {
     try {
       setCarregando(true);
@@ -307,39 +343,6 @@ export default function VisaoGeralFinanceiro() {
 
     return new Date(y, m - 1).getTime() > new Date(cy, cm - 1).getTime();
   }
-  const dadosGrafico = graficos.receitaDespesaMes.map((item) => {
-    const isReceitaRealValida =
-      item.receitaRealizada !== null &&
-      item.receitaRealizada !== undefined &&
-      item.receitaRealizada > 0;
-
-    const isDespesaRealValida =
-      item.despesaPaga !== null &&
-      item.despesaPaga !== undefined &&
-      item.despesaPaga > 0;
-
-    const receitas = isReceitaRealValida
-      ? item.receitaRealizada
-      : item.receitaPrevista;
-
-    const despesas = isDespesaRealValida
-      ? item.despesaPaga
-      : item.despesaPrevista;
-
-    return {
-      mes: item.mes,
-      receitas: receitas ?? 0,
-      despesas: despesas ?? 0,
-      resultado: (receitas ?? 0) - (despesas ?? 0),
-    };
-  });
-
-  console.log("Resumo:", resumo);
-  console.log("Gráfico:", graficos.receitaDespesaMes);
-
-  const resultado =
-    resumo.totalReceitaPrevista - resumo.totalDespesaPrevista;
-
   const mesesDoPeriodo =
     filterType === "year"
       ? Array.from(
@@ -348,9 +351,64 @@ export default function VisaoGeralFinanceiro() {
         )
       : filterType === "day"
         ? listarMesesDoPeriodo(startMonth, endMonth)
-        : [];
+        : selectedMonth
+          ? [selectedMonth]
+          : [];
+  const dadosPorMes = new Map(
+    graficos.receitaDespesaMes.map((item) => [item.mes, item])
+  );
+  const mesesDoGrafico =
+    mesesDoPeriodo.length > 0
+      ? mesesDoPeriodo
+      : graficos.receitaDespesaMes.map((item) => item.mes);
+  const dadosGrafico = mesesDoGrafico.map((mes) => {
+    const item = dadosPorMes.get(mes);
+    const receitas =
+      modoGrafico === "previstos"
+        ? item?.receitaPrevista ?? 0
+        : item?.receitaRecebida ?? 0;
+    const despesas =
+      modoGrafico === "previstos"
+        ? item?.despesaPrevista ?? 0
+        : item?.despesaPaga ?? 0;
+
+    return {
+      mes,
+      receitas,
+      despesas,
+      resultado: receitas - despesas,
+    };
+  });
+
+  const resultadoEstimado =
+    resumo.totalReceitaPrevista - resumo.totalDespesaPrevista;
+  const resultadoReal =
+    resumo.totalReceitaRecebida - resumo.totalDespesaPaga;
+
+  console.log("Resumo:", resumo);
+  console.log("Gráfico:", graficos.receitaDespesaMes);
+  const gastosPorCategoriaSelecionados =
+    modoGrafico === "previstos"
+      ? graficos.gastosPorCategoria
+      : graficos.gastosPagosPorCategoria;
+  const receitasPorCategoriaSelecionadas =
+    modoGrafico === "previstos"
+      ? graficos.receitasPorCategoria
+      : graficos.receitasRecebidasPorCategoria;
+  const metodosPagamentoSelecionados =
+    modoGrafico === "previstos"
+      ? graficos.metodosPagamento
+      : graficos.metodosPagamentoPagos;
+  const topCategoriasSelecionadas =
+    modoGrafico === "previstos"
+      ? graficos.topCategorias
+      : graficos.topCategoriasPagas;
+  const despesasPorCategoriaMesSelecionadas =
+    modoGrafico === "previstos"
+      ? graficos.despesasPorCategoriaMes
+      : graficos.despesasPagasPorCategoriaMes;
   const valoresDespesaPorMes = new Map(
-    graficos.despesasPorCategoriaMes
+    despesasPorCategoriaMesSelecionadas
       .filter(
         (item) => item.categoria === categoriaDespesaSelecionada
       )
@@ -360,7 +418,7 @@ export default function VisaoGeralFinanceiro() {
     mes,
     valor: valoresDespesaPorMes.get(mes) ?? 0,
   }));
-  const categoriaDespesaDisponivel = graficos.gastosPorCategoria.some(
+  const categoriaDespesaDisponivel = gastosPorCategoriaSelecionados.some(
     (item) => item.name === categoriaDespesaSelecionada
   );
   const exibirEvolucaoDespesa =
@@ -504,38 +562,26 @@ export default function VisaoGeralFinanceiro() {
         </div>
 
         {/* KPIs - Linha 1 */}
-        {/* <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
           <KPICard
-            titulo="Saldo Estimado"
-            valor={resumo.saldoEstimado}
-            tipo={resumo.saldoEstimado >= 0 ? "positivo" : "negativo"}
-            icon={<DollarSign />}
-          />
-          <KPICard
-            titulo="Despesa Total (Paga)"
-            valor={resumo.saldoRealizado}
-            tipo={resumo.saldoRealizado >= 0 ? "positivo" : "negativo"}
-            icon={<TrendingUp />}
-          />
-          <KPICard
-            titulo="Receita Total (Prevista)"
+            titulo="Receita Prevista"
             valor={resumo.totalReceitaPrevista}
             tipo="positivo"
             icon={<TrendingUp />}
           />
           <KPICard
-            titulo="Despesa Total (Previstas)"
+            titulo="Despesa Prevista"
             valor={resumo.totalDespesaPrevista}
             tipo="negativo"
             icon={<TrendingDown />}
           />
           <KPICard
-            titulo="Receita Recebida"
-            valor={resumo.totalReceitaRealizada}
-            tipo="negativo"
-            icon={<TrendingDown />}
+            titulo="Resultado Estimado"
+            valor={resultadoEstimado}
+            tipo={resultadoEstimado >= 0 ? "positivo" : "negativo"}
+            icon={<DollarSign />}
           />
-        </div> */}
+        </div>
 
         {/* Detalhes de realização */}
         <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -627,27 +673,47 @@ export default function VisaoGeralFinanceiro() {
         {/* Estatísticas finais */}
         <div className="mt-8">
           <div
-            className={`rounded-lg py-4 px-6 text-white flex flex-col items-center text-center ${resultado < 0
+            className={`rounded-lg py-4 px-6 text-white flex flex-col items-center text-center ${resultadoReal < 0
               ? "bg-gradient-to-r from-red-500 to-red-600"
               : "bg-gradient-to-r from-blue-500 to-blue-600"
               }`}
           >
-            <h3 className="text-base font-semibold">Resultado</h3>
+            <h3 className="text-base font-semibold">Resultado Real</h3>
 
             <p className="text-2xl font-bold mt-1">
-              {formatCurrency(resultado)}
+              {formatCurrency(resultadoReal)}
             </p>
 
             <p
-              className={`text-xs mt-1 ${resultado < 0 ? "text-red-100" : "text-blue-100"
+              className={`text-xs mt-1 ${resultadoReal < 0 ? "text-red-100" : "text-blue-100"
                 }`}
             >
-              Receita - Despesa
+              Receita Recebida - Despesa Paga
             </p>
           </div>
         </div>
 
         {/* Gráficos principais - Linha 2 */}
+        <div className="mt-8 flex flex-wrap items-center justify-end gap-3">
+          <label
+            htmlFor="modo-valores-graficos"
+            className="text-sm font-medium text-slate-700"
+          >
+            Valores exibidos nos gráficos
+          </label>
+          <select
+            id="modo-valores-graficos"
+            value={modoGrafico}
+            onChange={(event) =>
+              setModoGrafico(event.target.value as typeof modoGrafico)
+            }
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+          >
+            <option value="previstos">Previstos</option>
+            <option value="reais">Reais (recebidos e pagos)</option>
+          </select>
+        </div>
+
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
             <ReceitaDespesaChart data={dadosGrafico} />
@@ -661,28 +727,41 @@ export default function VisaoGeralFinanceiro() {
         {/* Gráficos de categoria - Linha 3 */}
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
           <DashboardPieChart
-            data={graficos.gastosPorCategoria}
-            title="Distribuição de Gastos por Categoria"
+            data={gastosPorCategoriaSelecionados}
+            title={
+              modoGrafico === "previstos"
+                ? "Despesas Previstas por Categoria"
+                : "Despesas Pagas por Categoria"
+            }
           />
           <DashboardRevenueSourcesChart
-            data={graficos.receitasPorCategoriaComparativo}
+            data={receitasPorCategoriaSelecionadas}
             categoryLabels={CATEGORIAS_LABEL}
+            mode={modoGrafico}
           />
         </div>
 
         {/* Análises detalhadas - Linha 4 */}
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
           <CategoriasList
-            dados={graficos.topCategorias}
-            opcoesFiltro={graficos.gastosPorCategoria}
-            titulo="Top 5 Categorias de Despesa"
+            dados={topCategoriasSelecionadas}
+            opcoesFiltro={gastosPorCategoriaSelecionados}
+            titulo={
+              modoGrafico === "previstos"
+                ? "Top 5 Categorias de Despesa Prevista"
+                : "Top 5 Categorias de Despesa Paga"
+            }
             limite={5}
             categoriaSelecionada={categoriaDespesaSelecionada}
             onCategoriaSelecionadaChange={setCategoriaDespesaSelecionada}
           />
           <CategoriasList
-            dados={graficos.metodosPagamento}
-            titulo="Gastos por Método de Pagamento"
+            dados={metodosPagamentoSelecionados}
+            titulo={
+              modoGrafico === "previstos"
+                ? "Despesas Previstas por Método de Pagamento"
+                : "Despesas Pagas por Método de Pagamento"
+            }
             limite={5}
           />
           {exibirEvolucaoDespesa && (
@@ -690,6 +769,7 @@ export default function VisaoGeralFinanceiro() {
               <DashboardCategoryEvolutionChart
                 categoria={categoriaDespesaSelecionada}
                 data={dadosEvolucaoDespesa}
+                mode={modoGrafico}
               />
             </div>
           )}
