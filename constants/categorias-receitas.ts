@@ -1,13 +1,14 @@
 export const CATEGORIAS = [
+  { value: "RENDA_FIXA_SOCRATIS", label: "Receita Fixa Socratis" },
+  { value: "RENDA_VARIAVEL_SOCRATIS", label: "Receita Variável Sócratis" },
+  { value: "RENDA_FIXA_KATIA", label: "Receita Fixa Katia" },
+  { value: "RENDA_VARIAVEL_KATIA", label: "Receita Variável Katia" },
+  { value: "TICKET", label: "Ticket" },
   { value: "DECIMO", label: "13º Salário" },
   { value: "FERIAS", label: "Férias" },
   { value: "OUTROS", label: "Outros" },
-  { value: "RENDA_FIXA_KATIA", label: "Renda Fixa Katia" },
-  { value: "RENDA_FIXA_SOCRATIS", label: "Renda Fixa Socratis" },
-  { value: "RENDA_VARIAVEL_KATIA", label: "Renda Variável Katia" },
-  { value: "RENDA_VARIAVEL_SOCRATIS", label: "Renda Variável Sócratis" },
   { value: "RESGATE", label: "Resgate" },
-  { value: "TICKET", label: "Ticket" },
+ 
 ] as const;
 
 const CATEGORIAS_ANTIGAS_LABEL = {
