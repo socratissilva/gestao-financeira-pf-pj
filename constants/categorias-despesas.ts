@@ -10,6 +10,7 @@ export const CATEGORIAS_DESPESA: OpcaoCategoriaDespesa[] = [
     { value: "IMPOSTOS", label: "Impostos" },
     { value: "INVESTIMENTOS", label: "Investimentos" },
     //{ value: "KELECHI", label: "Kelechi" },
+    { value: "ASSINATURA", label: "Assinatura" },
     { value: "LAZER", label: "Lazer" },
     { value: "MORADIA", label: "Moradia" },
     { value: "OUTROS", label: "Outros" },
@@ -28,6 +29,10 @@ export const SUBCATEGORIAS_DESPESA: Record<string, OpcaoCategoriaDespesa[]> = {
         { value: "SACOLAO", label: "Sacolão" },
         { value: "SUPERMERCADO", label: "Supermercado" },
     ],
+    ASSINATURA: [
+        { value: "CELULAR", label: "Celular" },
+         { value: "ASSINATURAS_STREAMS", label: "Netflix e outros" },
+    ],
     EDUCACAO: [
         { value: "CONCURSO", label: "Concurso" },
         { value: "FACULDADE", label: "Faculdade" },
@@ -42,7 +47,7 @@ export const SUBCATEGORIAS_DESPESA: Record<string, OpcaoCategoriaDespesa[]> = {
         { value: "INDIVIDUAL", label: "Individual" },
     ],
     LAZER: [
-        { value: "ASSINATURAS_STREAMS", label: "Assinaturas (Streams)" },
+       
         { value: "OUTROS", label: "Outros" },
         { value: "PASSEIOS", label: "Passeios" },
     ],
