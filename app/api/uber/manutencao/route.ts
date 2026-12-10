@@ -5,6 +5,7 @@ import { connectDB } from "@/lib/mongodb";
 import ManutencaoUber from "@/models/manutencaoUber";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { calcularPrevisaoManutencaoUber } from "@/constants/manutencao-uber";
 
 export async function POST(req: Request) {
   try {
@@ -20,6 +21,11 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
+    const previsao = calcularPrevisaoManutencaoUber(
+      body.tipo,
+      body.data,
+      Number(body.km)
+    );
 
     const manutencao = await ManutencaoUber.create({
       data: new Date(body.data),
@@ -30,13 +36,8 @@ export async function POST(req: Request) {
       kmAtualVeiculo: Number(body.kmAtualVeiculo) || 0,
       status: body.status || "Concluída",
 
-      proximaData: body.proximaData
-        ? new Date(body.proximaData)
-        : null,
-
-      proximaKm: body.proximaKm
-        ? Number(body.proximaKm)
-        : null,
+      proximaData: previsao.proximaData,
+      proximaKm: previsao.proximaKm,
 
       observacoes: body.observacoes || "",
 

@@ -5,26 +5,7 @@ import ManutencaoUber from "@/models/manutencaoUber";
 import mongoose from "mongoose";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-
-/* =======================================================
-   REGRAS
-======================================================= */
-
-const REGRAS_MANUTENCAO: Record<
-  string,
-  { meses: number; km: number }
-> = {
-  "Troca de óleo": { meses: 6, km: 10000 },
-  "Troca de pneus": { meses: 12, km: 40000 },
-  "Alinhamento e balanceamento": { meses: 6, km: 10000 },
-  Freios: { meses: 8, km: 20000 },
-  Suspensão: { meses: 12, km: 30000 },
-  "Ar-condicionado": { meses: 12, km: 15000 },
-  Bateria: { meses: 24, km: 0 },
-  Filtros: { meses: 6, km: 10000 },
-  "Revisão geral": { meses: 12, km: 10000 },
-  Outros: { meses: 6, km: 10000 },
-};
+import { calcularPrevisaoManutencaoUber } from "@/constants/manutencao-uber";
 
 /* =======================================================
    GET BY ID
@@ -126,22 +107,11 @@ export async function PUT(
       );
     }
 
-    const regra = REGRAS_MANUTENCAO[body.tipo];
-
-    let proximaData: Date | null = null;
-    let proximaKm: number | null = null;
-
-    if (regra) {
-      if (body.data) {
-        const d = new Date(body.data);
-        d.setMonth(d.getMonth() + regra.meses);
-        proximaData = d;
-      }
-
-      if (body.km) {
-        proximaKm = Number(body.km) + regra.km;
-      }
-    }
+    const previsao = calcularPrevisaoManutencaoUber(
+      body.tipo,
+      body.data,
+      Number(body.km)
+    );
 
     const manutencao = await ManutencaoUber.findByIdAndUpdate(
       id,
@@ -151,8 +121,8 @@ export async function PUT(
         valor: Number(body.valor),
         km: Number(body.km),
         status: body.status || "Concluída",
-        proximaData,
-        proximaKm,
+        proximaData: previsao.proximaData,
+        proximaKm: previsao.proximaKm,
         observacoes: body.observacoes || "",
       },
       { new: true }

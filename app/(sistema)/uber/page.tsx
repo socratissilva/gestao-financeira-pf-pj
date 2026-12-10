@@ -9,7 +9,6 @@ import {
     Target,
     Car,
     Clock3,
-    Wrench,
 } from "lucide-react";
 
 import {
@@ -41,11 +40,6 @@ interface Combustivel {
     km: number;
     tipoCombustivel?: "Gasolina" | "Etanol";
     tipoVeiculo?: "Carro" | "Moto";
-}
-
-interface Manutencao {
-    data: string;
-    valor: number;
 }
 
 export default function UberOverview() {
@@ -127,9 +121,6 @@ export default function UberOverview() {
     const [combustiveis, setCombustiveis] =
         useState<Combustivel[]>([]);
 
-    const [manutencoes, setManutencoes] =
-        useState<Manutencao[]>([]);
-
     const [loading, setLoading] =
         useState(true);
 
@@ -141,23 +132,17 @@ export default function UberOverview() {
                 const [
                     ganhosRes,
                     combustivelRes,
-                    manutencaoRes,
                 ] = await Promise.all([
                     fetch("/api/uber/ganhos"),
                     fetch("/api/uber/combustivel"),
-                    fetch("/api/uber/manutencao"),
                 ]);
 
                 const ganhosData = await ganhosRes.json();
                 const combustivelData = await combustivelRes.json();
-                const manutencaoData = await manutencaoRes.json();
 
                 setGanhos(ganhosData.ganhos || []);
                 setCombustiveis(
                     combustivelData.abastecimentos || []
-                );
-                setManutencoes(
-                    manutencaoData.manutencoes || []
                 );
             } catch (error) {
                 console.error(error);
@@ -291,48 +276,6 @@ export default function UberOverview() {
         );
     }, [combustiveisFiltrados]);
 
-    const manutencoesFiltradas = useMemo(() => {
-        return manutencoes.filter((item) => {
-            const data = parseDate(item.data);
-
-            if (filterType === "month") {
-                const [mes, ano] = selectedMonth.split("-");
-
-                const dataMes = data.getMonth() + 1;
-                const dataAno = data.getFullYear();
-
-                return (
-                    dataMes === Number(mes) &&
-                    dataAno === Number(ano)
-                );
-            }
-
-            if (filterType === "year") {
-                return (
-                    data.getUTCFullYear() === Number(selectedYear)
-                );
-            }
-
-            if (filterType === "day") {
-                return (
-                    data >= new Date(startDate) &&
-                    data <= new Date(endDate)
-                );
-            }
-
-            return true;
-        });
-    }, [
-        manutencoes,
-        filterType,
-        selectedMonth,
-        selectedYear,
-        startDate,
-        endDate,
-    ]);
-
-
-
     const totalGanhos = useMemo(() => {
         return ganhosFiltrados.reduce(
             (acc, item) => acc + Number(item.valorBruto || 0),
@@ -347,17 +290,9 @@ export default function UberOverview() {
         );
     }, [combustiveisFiltrados]);
 
-    const totalManutencao = useMemo(() => {
-        return manutencoesFiltradas.reduce(
-            (acc, item) => acc + Number(item.valor || 0),
-            0
-        );
-    }, [manutencoesFiltradas]);
-
     const lucroLiquido =
         totalGanhos -
-        totalCombustivel -
-        totalManutencao;
+        totalCombustivel;
 
     const formatMoney = (value: number) =>
         value.toLocaleString("pt-BR", {
@@ -390,21 +325,6 @@ export default function UberOverview() {
             text: "text-orange-600",
         },
 
-        {
-            label: "Manutenção",
-            value: formatMoney(totalManutencao),
-            percentage:
-                totalGanhos > 0
-                    ? `${(
-                        (totalManutencao / totalGanhos) *
-                        100
-                    ).toFixed(1)}% da receita`
-                    : "0%",
-            icon: Wrench,
-            color:
-                "maintenance-stat-card bg-gradient-to-br from-red-50 to-rose-50 border-2 border-red-500 shadow-lg",
-            text: "text-red-600",
-        },
     ];
 
     const totalHoras = useMemo(() => {
@@ -441,16 +361,12 @@ export default function UberOverview() {
             ? (totalCombustivel / totalGanhos) * 100
             : 0;
 
-    const percentualManutencao =
-        totalGanhos > 0
-            ? (totalManutencao / totalGanhos) * 100
-            : 0;
-
     const scoreSaude = Math.round(
-        margemLucro * 0.4 +
-        (100 - percentualCombustivel) * 0.3 +
-        (100 - percentualManutencao) * 0.2 +
-        Math.min((ganhoPorHora / 50) * 100, 100) * 0.1
+        (
+            margemLucro * 0.4 +
+            (100 - percentualCombustivel) * 0.3 +
+            Math.min((ganhoPorHora / 50) * 100, 100) * 0.1
+        ) / 0.8
     );
 
     const classificacaoSaude =
@@ -519,24 +435,6 @@ export default function UberOverview() {
             meses[chave].despesas += Number(item.valor || 0);
         });
 
-        manutencoesFiltradas.forEach((item) => {
-            const data = parseDate(item.data);
-
-            const chave = `${String(data.getMonth() + 1).padStart(2, "0")}-${data.getFullYear()}`;
-
-            if (!meses[chave]) {
-                meses[chave] = {
-                    mes: chave,
-                    ordem: data.getFullYear() * 100 + (data.getMonth() + 1),
-                    ganhos: 0,
-                    despesas: 0,
-                    lucro: 0,
-                };
-            }
-
-            meses[chave].despesas += Number(item.valor || 0);
-        });
-
         return Object.values(meses)
             .sort((a, b) => a.ordem - b.ordem)
             .map((item) => {
@@ -551,7 +449,7 @@ export default function UberOverview() {
                     lucro: item.ganhos - item.despesas,
                 };
             });
-    }, [ganhosFiltrados, combustiveisFiltrados, manutencoesFiltradas]);
+    }, [ganhosFiltrados, combustiveisFiltrados]);
 
     const indicadores = [
         {
@@ -817,7 +715,7 @@ export default function UberOverview() {
 
 
             {/* Cards */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
 
                 {/* Receita Líquida */}
                 <div className="rounded-xl bg-blue-600 p-6 text-white shadow-lg lg:col-span-2">
@@ -1058,14 +956,6 @@ export default function UberOverview() {
                             Combustível representa{" "}
                             {totalGanhos > 0
                                 ? ((totalCombustivel / totalGanhos) * 100).toFixed(1)
-                                : 0}
-                            % da receita.
-                        </div>
-
-                        <div className="rounded-lg bg-red-50 p-4">
-                            Manutenção representa{" "}
-                            {totalGanhos > 0
-                                ? ((totalManutencao / totalGanhos) * 100).toFixed(1)
                                 : 0}
                             % da receita.
                         </div>

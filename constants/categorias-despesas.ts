@@ -63,8 +63,11 @@ export const SUBCATEGORIAS_DESPESA: Record<string, OpcaoCategoriaDespesa[]> = {
     TRANSPORTE: [
         { value: "COMBUSTIVEL", label: "Combustível" },
         { value: "MANUTENCAO", label: "Manutenção" },
-        { value: "OUTROS", label: "Outros" },
+        { value: "IPVA", label: "IPVA" },
+        { value: "LICENCIAMENTO", label: "Licenciamento" },
+        { value: "DPVAT", label: "Seguro Obrigatório" },
         { value: "PASSAGEM", label: "Passagem" },
+        { value: "OUTROS", label: "Outros" },
     ],
     VIAGEM: [
         { value: "ALIMENTACAO", label: "Alimentação" },

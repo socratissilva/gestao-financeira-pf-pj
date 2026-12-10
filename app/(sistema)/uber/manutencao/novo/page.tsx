@@ -7,43 +7,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatDateBR } from "@/utils/formatDate";
 import toast from "react-hot-toast";
-
-/* ========================================================= */
-
-const TIPOS_MANUTENCAO = [
-  "Troca de óleo",
-  "Troca de pneus",
-  "Alinhamento e balanceamento",
-  "Freios",
-  "Suspensão",
-  "Ar-condicionado",
-  "Bateria",
-  "Filtros",
-  "Revisão geral",
-  "Outros",
-] as const;
-
-const REGRAS_MANUTENCAO: Record<
-  string,
-  { meses: number; km: number }
-> = {
-  "Troca de óleo": { meses: 6, km: 10000 },
-  "Troca de pneus": { meses: 12, km: 40000 },
-  "Alinhamento e balanceamento": {
-    meses: 6,
-    km: 10000,
-  },
-  Freios: { meses: 8, km: 20000 },
-  Suspensão: { meses: 12, km: 30000 },
-  "Ar-condicionado": { meses: 12, km: 15000 },
-  Bateria: { meses: 24, km: 0 },
-  Filtros: { meses: 6, km: 10000 },
-  "Revisão geral": { meses: 12, km: 10000 },
-  Outros: { meses: 6, km: 10000 },
-};
+import {
+  calcularPrevisaoManutencaoUber,
+  TIPOS_MANUTENCAO_UBER,
+  type TipoManutencaoUber,
+} from "@/constants/manutencao-uber";
 
 type TipoManutencao =
-  (typeof TIPOS_MANUTENCAO)[number];
+  TipoManutencaoUber;
 
 /* ========================================================= */
 
@@ -77,29 +48,17 @@ export default function NovaManutencaoPage() {
       };
     }
 
-    const regra = REGRAS_MANUTENCAO[tipo];
-
-    let proximaData = "";
-
-    if (dataBase) {
-      const d = new Date(dataBase);
-
-      d.setMonth(
-        d.getMonth() + regra.meses
-      );
-
-      proximaData = d
-        .toISOString()
-        .split("T")[0];
-    }
-
-    const proximaKm = kmBase
-      ? kmBase + regra.km
-      : 0;
+    const previsao = calcularPrevisaoManutencaoUber(
+      tipo,
+      dataBase,
+      kmBase
+    );
 
     return {
-      proximaData,
-      proximaKm,
+      proximaData: previsao.proximaData
+        ? previsao.proximaData.toISOString().split("T")[0]
+        : "",
+      proximaKm: previsao.proximaKm ?? 0,
     };
   }
 
@@ -281,7 +240,7 @@ export default function NovaManutencaoPage() {
                   Tipo de serviço
                 </option>
 
-                {TIPOS_MANUTENCAO.map((t) => (
+                {TIPOS_MANUTENCAO_UBER.map((t) => (
                   <option
                     key={t}
                     value={t}
