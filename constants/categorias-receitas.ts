@@ -8,6 +8,7 @@ export const CATEGORIAS = [
   { value: "FERIAS", label: "Férias" },
   { value: "OUTROS", label: "Outros" },
   { value: "RESGATE", label: "Resgate" },
+  {value: "MES_ANTERIOR", label: "Sobra Mês Anterior"},
  
 ] as const;
 
