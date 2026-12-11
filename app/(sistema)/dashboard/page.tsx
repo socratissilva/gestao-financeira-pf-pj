@@ -46,8 +46,11 @@ export default function DashboardPage() {
     return () => { active = false; };
   }, [filterType, selectedMonth, selectedYear, startMonth, endMonth]);
 
-  const months = useMemo(() => [...(data?.mesesDisponiveis ?? [])].sort((a, b) => b.localeCompare(a)), [data?.mesesDisponiveis]);
-  const years = useMemo(() => [...new Set(months.map((month) => month.slice(0, 4)))], [months]);
+  const months = useMemo(() => [...(data?.mesesDisponiveis ?? [])].sort((a, b) => a.localeCompare(b)), [data?.mesesDisponiveis]);
+  const years = useMemo(
+    () => [...new Set(months.map((month) => month.slice(0, 4)))].sort((a, b) => Number(a) - Number(b)),
+    [months]
+  );
   useEffect(() => {
     if (filterType === "month" && months.length && !months.includes(selectedMonth)) setSelectedMonth(months[0]);
     if (filterType === "year" && years.length && !years.includes(selectedYear)) setSelectedYear(years[0]);
