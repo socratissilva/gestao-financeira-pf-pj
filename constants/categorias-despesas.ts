@@ -7,7 +7,7 @@ export const CATEGORIAS_DESPESA: OpcaoCategoriaDespesa[] = [
     { value: "AJUSTE_CARTOES", label: "Ajuste(Cartões)" },
     { value: "ALIMENTACAO", label: "Alimentação" },
     { value: "EDUCACAO", label: "Educação" },
-    { value: "IMPOSTOS", label: "Impostos" },
+    { value: "IMPOSTOS", label: "Impostos e Taxas" },
     { value: "INVESTIMENTOS", label: "Investimentos" },
     //{ value: "KELECHI", label: "Kelechi" },
     { value: "ASSINATURA", label: "Assinatura" },
@@ -46,10 +46,16 @@ export const SUBCATEGORIAS_DESPESA: Record<string, OpcaoCategoriaDespesa[]> = {
         { value: "FILHO", label: "Filho" },
         { value: "INDIVIDUAL", label: "Individual" },
     ],
+    IMPOSTOS: [
+        { value: "IR", label: "Imposto de Renda" },
+        { value: "OAB", label: "taxa da OAB" },
+        { value: "OUTROS", label: "Outros" },
+    ],
     LAZER: [
        
         { value: "OUTROS", label: "Outros" },
         { value: "PASSEIOS", label: "Passeios" },
+        { value: "RESTAURANTES", label: "Restaurantes" },
     ],
     MORADIA: [
         { value: "AGUA", label: "Água" },
