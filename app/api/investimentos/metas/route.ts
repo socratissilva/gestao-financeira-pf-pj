@@ -239,18 +239,17 @@ export async function PUT(request: Request) {
     if (!validation.value) return jsonError(validation.error ?? "Estudo inválido.", 400);
 
     await connectDB();
-    const study = await EstudoMetaInvestimento.findOneAndUpdate(
+    const result = await EstudoMetaInvestimento.updateOne(
       { _id: id, userId: session.user.id },
       { $set: validation.value },
-      { new: true, runValidators: true }
-    ).lean();
+      { runValidators: true }
+    );
 
-    if (!study) return jsonError("Estudo não encontrado.", 404);
+    if (result.matchedCount === 0) return jsonError("Estudo não encontrado.", 404);
 
     return NextResponse.json({
-      id: study._id.toString(),
+      id,
       ...validation.value,
-      createdAt: study.createdAt,
     });
   } catch (error) {
     console.error("Erro ao editar meta de investimento:", error);

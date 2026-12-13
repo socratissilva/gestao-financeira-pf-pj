@@ -419,6 +419,8 @@ export default function InvestimentosMetasPage() {
     }
 
     setSaving(true);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 25_000);
     try {
       const isEditing = editingId !== null;
       const distribuicaoVariavel = Object.fromEntries(
@@ -439,6 +441,7 @@ export default function InvestimentosMetasPage() {
       const response = await fetch(url, {
         method: editingId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           nome: nome.trim(),
           rendaVariavelPercentual,
@@ -456,7 +459,9 @@ export default function InvestimentosMetasPage() {
       if (!response.ok) throw new Error(result.error || "Não foi possível salvar o estudo.");
 
       setStudies((current) => editingId
-        ? current.map((study) => study.id === editingId ? result : study)
+        ? current.map((study) => study.id === editingId
+            ? { ...result, createdAt: study.createdAt }
+            : study)
         : [result, ...current]);
       setEditingId(null);
       setNome("");
@@ -468,8 +473,13 @@ export default function InvestimentosMetasPage() {
       })));
       toast.success(isEditing ? "Estudo atualizado com sucesso!" : "Estudo salvo com sucesso!");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Não foi possível salvar o estudo.");
+      if (saveError instanceof DOMException && saveError.name === "AbortError") {
+        setError("A atualização demorou demais. Verifique sua conexão e tente novamente.");
+      } else {
+        setError(saveError instanceof Error ? saveError.message : "Não foi possível salvar o estudo.");
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setSaving(false);
     }
   }
