@@ -897,7 +897,7 @@ export default function InvestimentosMetasPage() {
         </form>
       </div>
 
-      <section className="space-y-4">
+      {/* <section className="space-y-4">
         <div>
           <h2 className="text-xl font-bold text-slate-900">Prévia da carteira</h2>
           <p className="mt-1 text-sm text-slate-500">A divisão geral mostra as classes no total; cada gráfico seguinte detalha apenas os ativos do segmento.</p>
@@ -920,7 +920,7 @@ export default function InvestimentosMetasPage() {
             </ul>
           </article>
         </div>
-      </section>
+      </section> */}
 
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-3">
