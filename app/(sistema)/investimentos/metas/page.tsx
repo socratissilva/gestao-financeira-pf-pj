@@ -962,7 +962,10 @@ export default function InvestimentosMetasPage() {
                             : "text-slate-400 hover:bg-blue-50 hover:text-blue-700"
                         }`}
                       >
-                        <Pencil className="h-4 w-4" />
+                        <span className="inline-flex items-center gap-1.5 px-1 text-xs font-semibold">
+                          <Pencil className="h-4 w-4" />
+                          Editar
+                        </span>
                       </button>
                       <button
                         type="button"
