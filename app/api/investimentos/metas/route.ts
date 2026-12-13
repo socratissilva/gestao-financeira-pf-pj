@@ -227,6 +227,37 @@ export async function POST(request: Request) {
   }
 }
 
+export async function PUT(request: Request) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return jsonError("Não autorizado.", 401);
+
+    const id = new URL(request.url).searchParams.get("id");
+    if (!id || !Types.ObjectId.isValid(id)) return jsonError("Estudo inválido.", 400);
+
+    const validation = validarEstudo(await request.json());
+    if (!validation.value) return jsonError(validation.error ?? "Estudo inválido.", 400);
+
+    await connectDB();
+    const study = await EstudoMetaInvestimento.findOneAndUpdate(
+      { _id: id, userId: session.user.id },
+      { $set: validation.value },
+      { new: true, runValidators: true }
+    ).lean();
+
+    if (!study) return jsonError("Estudo não encontrado.", 404);
+
+    return NextResponse.json({
+      id: study._id.toString(),
+      ...validation.value,
+      createdAt: study.createdAt,
+    });
+  } catch (error) {
+    console.error("Erro ao editar meta de investimento:", error);
+    return jsonError("Não foi possível editar o estudo.", 500);
+  }
+}
+
 export async function DELETE(request: Request) {
   try {
     const session = await getServerSession(authOptions);

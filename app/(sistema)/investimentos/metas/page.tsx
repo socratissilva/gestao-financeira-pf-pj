@@ -7,6 +7,7 @@ import {
   ChartPie,
   ChevronDown,
   LoaderCircle,
+  Pencil,
   Plus,
   Save,
   Trash2,
@@ -182,6 +183,7 @@ export default function InvestimentosMetasPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const loadStudies = useCallback(async () => {
@@ -320,6 +322,46 @@ export default function InvestimentosMetasPage() {
     });
   }
 
+  function startEditingStudy(study: InvestmentStudy) {
+    setError("");
+    setEditingId(study.id);
+    setNome(study.nome);
+    setRendaVariavelPercentual(study.rendaVariavelPercentual);
+    setRendaFixaAtivos(
+      (study.distribuicaoRendaFixa?.ativos ?? [{ nome: "Renda fixa", percentual: 100 }])
+        .map((asset) => ({ nome: asset.nome, percentual: asset.percentual }))
+    );
+    setGroups(GROUP_INFO.map((info) => {
+      const group = study.distribuicaoVariavel[info.key];
+      return {
+        ...info,
+        percentual: group.percentual,
+        ativos: group.ativos.map((asset) => ({
+          ticker: asset.ticker,
+          percentual: asset.percentual,
+        })),
+      };
+    }));
+    window.requestAnimationFrame(() => {
+      document.getElementById("estudo-carteira-form")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+  }
+
+  function cancelEditingStudy() {
+    setEditingId(null);
+    setNome("");
+    setRendaVariavelPercentual(60);
+    setRendaFixaAtivos([{ nome: "", percentual: 100 }]);
+    setGroups(INITIAL_GROUPS.map((group) => ({
+      ...group,
+      ativos: group.ativos.map((asset) => ({ ...asset })),
+    })));
+    setError("");
+  }
+
   function validateDraft() {
     if (!nome.trim()) return "Dê um nome para este estudo.";
     if (nome.trim().length > 80) return "O nome deve ter no máximo 80 caracteres.";
@@ -378,6 +420,7 @@ export default function InvestimentosMetasPage() {
 
     setSaving(true);
     try {
+      const isEditing = editingId !== null;
       const distribuicaoVariavel = Object.fromEntries(
         groups.map(({ key, percentual, ativos }) => [
           key,
@@ -390,8 +433,11 @@ export default function InvestimentosMetasPage() {
           },
         ])
       );
-      const response = await fetch("/api/investimentos/metas", {
-        method: "POST",
+      const url = editingId
+        ? `/api/investimentos/metas?id=${encodeURIComponent(editingId)}`
+        : "/api/investimentos/metas";
+      const response = await fetch(url, {
+        method: editingId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           nome: nome.trim(),
@@ -409,7 +455,10 @@ export default function InvestimentosMetasPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Não foi possível salvar o estudo.");
 
-      setStudies((current) => [result, ...current]);
+      setStudies((current) => editingId
+        ? current.map((study) => study.id === editingId ? result : study)
+        : [result, ...current]);
+      setEditingId(null);
       setNome("");
       setRendaVariavelPercentual(60);
       setRendaFixaAtivos([{ nome: "", percentual: 100 }]);
@@ -417,7 +466,7 @@ export default function InvestimentosMetasPage() {
         ...group,
         ativos: group.ativos.map((asset) => ({ ...asset })),
       })));
-      toast.success("Estudo salvo com sucesso!");
+      toast.success(isEditing ? "Estudo atualizado com sucesso!" : "Estudo salvo com sucesso!");
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Não foi possível salvar o estudo.");
     } finally {
@@ -465,6 +514,7 @@ export default function InvestimentosMetasPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Não foi possível excluir o estudo.");
       setStudies((current) => current.filter((study) => study.id !== id));
+      if (editingId === id) cancelEditingStudy();
       toast.success("Estudo excluído com sucesso!");
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : "Não foi possível excluir o estudo.");
@@ -533,10 +583,16 @@ export default function InvestimentosMetasPage() {
         </div>
       )}
       <div>
-        <form onSubmit={saveStudy} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <form id="estudo-carteira-form" onSubmit={saveStudy} className="scroll-mt-6 space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">Novo estudo de carteira</h2>
-            <p className="mt-1 text-sm text-slate-500">Defina as proporções desejadas. Os gráficos mostram a participação de cada item no total da carteira.</p>
+            <h2 className="text-xl font-bold text-slate-900">
+              {editingId ? "Editar estudo de carteira" : "Novo estudo de carteira"}
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              {editingId
+                ? "Altere as proporções desejadas e atualize este estudo salvo."
+                : "Defina as proporções desejadas. Os gráficos mostram a participação de cada item no total da carteira."}
+            </p>
           </div>
 
           <label className="block">
@@ -807,14 +863,27 @@ export default function InvestimentosMetasPage() {
             })}
           </section>
 
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-wait disabled:opacity-60 sm:w-auto"
-          >
-            {saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {saving ? "Salvando..." : "Salvar estudo"}
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+            >
+              {saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {saving ? "Salvando..." : editingId ? "Atualizar estudo" : "Salvar estudo"}
+            </button>
+            {editingId && (
+              <button
+                type="button"
+                onClick={cancelEditingStudy}
+                disabled={saving}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+              >
+                <X className="h-4 w-4" />
+                Cancelar edição
+              </button>
+            )}
+          </div>
         </form>
       </div>
 
@@ -880,18 +949,34 @@ export default function InvestimentosMetasPage() {
                         Salvo em {formatDate(study.createdAt)} · Variável {formattedPercent(study.rendaVariavelPercentual)} · Fixa {formattedPercent(study.rendaFixaPercentual)}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => confirmDeleteStudy(study.id, study.nome)}
-                      disabled={deletingId === study.id}
-                      aria-label={`Excluir estudo ${study.nome}`}
-                      title="Excluir estudo"
-                      className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
-                    >
-                      {deletingId === study.id
-                        ? <LoaderCircle className="h-4 w-4 animate-spin" />
-                        : <Trash2 className="h-4 w-4" />}
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => startEditingStudy(study)}
+                        disabled={saving || deletingId === study.id}
+                        aria-label={`Editar estudo ${study.nome}`}
+                        title="Editar estudo"
+                        className={`rounded-lg p-2 transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                          editingId === study.id
+                            ? "bg-blue-50 text-blue-700"
+                            : "text-slate-400 hover:bg-blue-50 hover:text-blue-700"
+                        }`}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => confirmDeleteStudy(study.id, study.nome)}
+                        disabled={deletingId === study.id || saving}
+                        aria-label={`Excluir estudo ${study.nome}`}
+                        title="Excluir estudo"
+                        className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                      >
+                        {deletingId === study.id
+                          ? <LoaderCircle className="h-4 w-4 animate-spin" />
+                          : <Trash2 className="h-4 w-4" />}
+                      </button>
+                    </div>
                   </div>
                   <div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
                     {[
