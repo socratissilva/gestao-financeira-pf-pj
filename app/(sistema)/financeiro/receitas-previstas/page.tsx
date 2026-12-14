@@ -26,13 +26,8 @@ function getCompetenciaKey(date: Date | string) {
   return `${year}-${month}`;
 }
 
-function getValorReceita(receita: {
-  valor: number;
-  valorRecebido?: number | null;
-}) {
-  return receita.valorRecebido != null
-    ? Number(receita.valorRecebido)
-    : Number(receita.valor);
+function getValorProvisionado(receita: { valor: number }) {
+  return Number(receita.valor);
 }
 
 export default function ReceitasPage() {
@@ -310,7 +305,14 @@ export default function ReceitasPage() {
 
   const totalReceitas = useMemo(() => {
     return receitasFiltradas.reduce(
-      (acc, item) => acc + getValorReceita(item),
+      (acc, item) => acc + getValorProvisionado(item),
+      0
+    );
+  }, [receitasFiltradas]);
+
+  const totalRecebido = useMemo(() => {
+    return receitasFiltradas.reduce(
+      (acc, item) => acc + Number(item.valorRecebido || 0),
       0
     );
   }, [receitasFiltradas]);
@@ -495,7 +497,7 @@ export default function ReceitasPage() {
       </div>
 
       {/* RESUMO */}
-      <div className="grid gap-4">
+      <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-green-100 p-3">
@@ -509,6 +511,29 @@ export default function ReceitasPage() {
 
               <p className="text-2xl font-bold text-slate-900">
                 {totalReceitas.toLocaleString(
+                  "pt-BR",
+                  {
+                    style: "currency",
+                    currency: "BRL",
+                  }
+                )}
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-green-100 p-3">
+              <CheckCircle className="h-5 w-5 text-green-600" />
+            </div>
+
+            <div>
+              <p className="text-sm text-slate-500">
+                Receitas Recebidas
+              </p>
+
+              <p className="text-2xl font-bold text-green-600">
+                {totalRecebido.toLocaleString(
                   "pt-BR",
                   {
                     style: "currency",
@@ -568,7 +593,7 @@ export default function ReceitasPage() {
                 const totalMes =
                   receitasMes.reduce(
                     (acc, item) =>
-                      acc + getValorReceita(item),
+                      acc + getValorProvisionado(item),
                     0
                   );
 
