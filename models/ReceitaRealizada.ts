@@ -40,6 +40,7 @@ const ReceitaRealizadaSchema = new Schema<IReceitaRealizada>(
         "RENDA_VARIAVEL_SOCRATIS",
         "RESGATE",
         "TICKET",
+        "MES_ANTERIOR",
         "RENDA_1",
         "RENDA_2",
       ],
