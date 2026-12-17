@@ -31,7 +31,10 @@ export const SUBCATEGORIAS_DESPESA: Record<string, OpcaoCategoriaDespesa[]> = {
     ],
     ASSINATURA: [
         { value: "CELULAR", label: "Celular" },
-         { value: "ASSINATURAS_STREAMS", label: "Netflix e outros" },
+        { value: "ASSINATURAS_STREAMS", label: "Netflix e outros" },
+        { value: "PLATAFORMA", label: "Plataformas ou sites" },
+        {value: "IA", label: "Inteligência Artificial" },
+        { value: "OUTROS", label: "Outros" },
     ],
     EDUCACAO: [
         { value: "CONCURSO", label: "Concurso" },
