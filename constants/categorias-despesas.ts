@@ -52,6 +52,7 @@ export const SUBCATEGORIAS_DESPESA: Record<string, OpcaoCategoriaDespesa[]> = {
     IMPOSTOS: [
         { value: "IR", label: "Imposto de Renda" },
         { value: "OAB", label: "taxa da OAB" },
+        { value: "DAS", label: "DAS - MEI" },
         { value: "OUTROS", label: "Outros" },
     ],
     LAZER: [
