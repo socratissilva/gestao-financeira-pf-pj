@@ -1,9 +1,11 @@
+import { ordenarComOutrosUltimo } from "./ordenacao-categorias";
+
 export interface OpcaoCategoriaDespesa {
     value: string;
     label: string;
 }
 
-export const CATEGORIAS_DESPESA: OpcaoCategoriaDespesa[] = [
+const CATEGORIAS_DESPESA_BASE: OpcaoCategoriaDespesa[] = [
     { value: "AJUSTE_CARTOES", label: "Ajuste(Cartões)" },
     { value: "ALIMENTACAO", label: "Alimentação" },
     { value: "EDUCACAO", label: "Educação" },
@@ -18,7 +20,10 @@ export const CATEGORIAS_DESPESA: OpcaoCategoriaDespesa[] = [
     { value: "TRANSPORTE", label: "Transporte" },
     { value: "VESTUARIO", label: "Vestuário" },
     { value: "VIAGEM", label: "Viagem" },
-].sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+];
+
+export const CATEGORIAS_DESPESA =
+    ordenarComOutrosUltimo(CATEGORIAS_DESPESA_BASE);
 
 export const SUBCATEGORIAS_DESPESA: Record<string, OpcaoCategoriaDespesa[]> = {
     ALIMENTACAO: [
@@ -93,8 +98,8 @@ export const SUBCATEGORIAS_DESPESA: Record<string, OpcaoCategoriaDespesa[]> = {
     ],
 };
 
-for (const opcoes of Object.values(SUBCATEGORIAS_DESPESA)) {
-    opcoes.sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+for (const [categoria, opcoes] of Object.entries(SUBCATEGORIAS_DESPESA)) {
+    SUBCATEGORIAS_DESPESA[categoria] = ordenarComOutrosUltimo(opcoes);
 }
 
 const LEGACY_CATEGORIAS: Record<

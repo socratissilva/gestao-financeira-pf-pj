@@ -50,7 +50,7 @@ export default function NovoGanho() {
 
     const [formData, setFormData] = useState<FormData>({
         mesAno: `${anoAtual}-${mesAtual}`,
-        categoria: "MORADIA",
+        categoria: "",
         subcategoria: "",
         valor: "",
         dataVencimento: "",

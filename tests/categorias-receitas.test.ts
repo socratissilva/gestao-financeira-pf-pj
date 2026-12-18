@@ -24,18 +24,19 @@ test("aceita a categoria Sobra Mês Anterior nas receitas previstas e realizadas
 
 test("mantém as categorias de receita em ordem alfabética e preserva as fontes existentes", () => {
   const labels = CATEGORIAS.map(({ label }) => label);
-  const labelsOrdenados = [...labels].sort((a, b) =>
-    a.localeCompare(b, "pt-BR")
-  );
+  const outrosIndex = labels.indexOf("Outros");
+  const demais = outrosIndex === -1 ? labels : labels.slice(0, outrosIndex);
+  const labelsOrdenados = [...demais].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
-  assert.deepEqual(labels, labelsOrdenados);
+  assert.deepEqual(demais, labelsOrdenados);
+  assert.equal(outrosIndex, labels.length - 1);
   assert.deepEqual(
-    labels.filter((label) => label.startsWith("Renda")),
+    labels.filter((label) => label.startsWith("Receita")),
     [
-      "Renda Fixa Katia",
-      "Renda Fixa Socratis",
-      "Renda Variável Katia",
-      "Renda Variável Sócratis",
+      "Receita Fixa Katia",
+      "Receita Fixa Socratis",
+      "Receita Variável Katia",
+      "Receita Variável Sócratis",
     ]
   );
   assert.equal(CATEGORIAS_LABEL.TICKET, "Ticket");

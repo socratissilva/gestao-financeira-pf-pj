@@ -1,4 +1,6 @@
-export const CATEGORIAS = [
+import { ordenarComOutrosUltimo } from "./ordenacao-categorias";
+
+export const CATEGORIAS = ordenarComOutrosUltimo([
   { value: "RENDA_FIXA_SOCRATIS", label: "Receita Fixa Socratis" },
   { value: "RENDA_VARIAVEL_SOCRATIS", label: "Receita Variável Sócratis" },
   { value: "RENDA_FIXA_KATIA", label: "Receita Fixa Katia" },
@@ -10,7 +12,7 @@ export const CATEGORIAS = [
   { value: "RESGATE", label: "Resgate" },
   {value: "MES_ANTERIOR", label: "Sobra Mês Anterior"},
  
-] as const;
+] as const);
 
 const CATEGORIAS_ANTIGAS_LABEL = {
   RENDA_1: "Renda 1",

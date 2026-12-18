@@ -8,12 +8,19 @@ import {
   SUBCATEGORIAS_DESPESA,
 } from "../constants/categorias-despesas";
 
-test("mantém categorias principais e subseções em ordem alfabética", () => {
-  const isOrdenado = (labels: string[]) =>
-    labels.every(
-      (label, index) =>
-        index === 0 || labels[index - 1].localeCompare(label, "pt-BR") <= 0
+test("mantém categorias principais e subseções em ordem alfabética, com Outros por último", () => {
+  const isOrdenado = (labels: string[]) => {
+    const outrosIndex = labels.indexOf("Outros");
+    const demais = outrosIndex === -1 ? labels : labels.slice(0, outrosIndex);
+
+    return (
+      demais.every(
+        (label, index) =>
+          index === 0 || demais[index - 1].localeCompare(label, "pt-BR") <= 0
+      ) &&
+      (outrosIndex === -1 || outrosIndex === labels.length - 1)
     );
+  };
 
   assert.equal(isOrdenado(CATEGORIAS_DESPESA.map(({ label }) => label)), true);
   for (const opcoes of Object.values(SUBCATEGORIAS_DESPESA)) {
@@ -30,7 +37,7 @@ test("inclui Ajuste(Cartões), Outros e as subseções definidas para despesas",
   );
   assert.deepEqual(
     SUBCATEGORIAS_DESPESA.VIAGEM.map(({ label }) => label),
-    ["Alimentação", "Hospedagem", "Outros", "Transporte"]
+    ["Alimentação", "Hospedagem", "Transporte", "Outros"]
   );
 });
 
