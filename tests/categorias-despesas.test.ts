@@ -31,6 +31,26 @@ test("mantém categorias principais e subseções em ordem alfabética, com Outr
 test("inclui Ajuste(Cartões), Outros e as subseções definidas para despesas", () => {
   assert.ok(CATEGORIAS_DESPESA.some(({ label }) => label === "Ajuste(Cartões)"));
   assert.ok(CATEGORIAS_DESPESA.some(({ value }) => value === "OUTROS"));
+  assert.ok(CATEGORIAS_DESPESA.some(({ value }) => value === "CUIDADOS"));
+  for (const categoria of Object.keys(SUBCATEGORIAS_DESPESA)) {
+    assert.ok(
+      CATEGORIAS_DESPESA.some(({ value }) => value === categoria),
+      `A categoria ${categoria} deve estar disponível no formulário`
+    );
+  }
+  assert.deepEqual(
+    SUBCATEGORIAS_DESPESA.CUIDADOS.map(({ label }) => label),
+    [
+      "Barbeiro",
+      "Corte de cabelo",
+      "Depilação",
+      "Estética",
+      "Manicure e Pedicure",
+      "Produtos de beleza",
+      "Salão de beleza",
+      "Outros",
+    ]
+  );
   assert.deepEqual(
     SUBCATEGORIAS_DESPESA.MORADIA.map(({ label }) => label),
     ["Água", "Cama, Mesa e Banho", "Internet", "Luz", "Manutenção da Casa", "Outros"]
