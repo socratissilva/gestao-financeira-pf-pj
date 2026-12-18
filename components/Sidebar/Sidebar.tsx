@@ -75,6 +75,7 @@ const NAV: NavEntry[] = [
       { label: "Receitas", href: "/financeiro/receitas-previstas", icon: TrendingUp },
       { label: "Despesas", href: "/financeiro/despesas-previstas", icon: TrendingDown },
       { label: "Cartões", href: "/financeiro/cartoes", icon: CreditCard },
+      { label: "Contas Bancárias", href: "/financeiro/contas-bancarias", icon: Landmark },
     ],
   },
 

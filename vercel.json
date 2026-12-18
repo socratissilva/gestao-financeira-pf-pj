@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/financeiro/contas-bancarias/sync",
+      "schedule": "*/30 * * * *"
+    }
+  ]
+}
