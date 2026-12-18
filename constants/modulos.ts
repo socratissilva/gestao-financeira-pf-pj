@@ -1,9 +1,10 @@
 export const MODULOS = [
   { key: "dashboard", label: "Dashboard" },
-  { key: "organizacao", label: "Organização" },
+  { key: "organizacao", label: "Gestão" },
   { key: "financeiro", label: "Financeiro" },
   { key: "uber", label: "Uber" },
   { key: "investimentos", label: "Investimentos" },
+  { key: "advocacia", label: "Advocacia" },
   { key: "cadastro", label: "Cadastros" },
 ] as const;
 
@@ -14,6 +15,7 @@ export const MODULOS_LEGADOS: ModuloAcesso[] = [
   "financeiro",
   "uber",
   "investimentos",
+  "advocacia",
   "cadastro",
 ];
 

@@ -35,6 +35,7 @@ import {
   Shield,
   Bitcoin,
   BadgeDollarSign,
+  Scale,
 
   type LucideIcon,
 } from "lucide-react";
@@ -58,11 +59,11 @@ function isGroup(e: NavEntry): e is NavGroup { return "group" in e; }
 const NAV: NavEntry[] = [
   {
     key: "organizacao",
-    group: "Organização",
+    group: "Gestão",
     children: [
-      { label: "Calendário", href: "/calendario", icon: Calendar },
-      { label: "Tarefas", href: "/tarefas", icon: CheckSquare },
-      { label: "Metas", href: "/metas", icon: Target },
+      { label: "Calendário", href: "/gestao/calendario", icon: Calendar },
+      { label: "Tarefas", href: "/gestao/tarefas", icon: CheckSquare },
+      { label: "Metas", href: "/gestao/metas", icon: Target },
     ],
   },
 
@@ -101,6 +102,14 @@ const NAV: NavEntry[] = [
       { label: "Criptomoedas", href: "/investimentos/cripto", icon: Bitcoin },
       { label: "Preço Teto", href: "/investimentos/preco-teto", icon: BadgeDollarSign },
       { label: "Metas", href: "/investimentos/metas", icon: Target },
+    ],
+  },
+
+  {
+    key: "advocacia",
+    group: "Advocacia",
+    children: [
+      { label: "Visão Geral", href: "/advocacia", icon: Scale },
     ],
   },
 
@@ -155,7 +164,7 @@ export default function Sidebar() {
   const navVisible = NAV.filter(
     (entry): entry is NavGroup =>
       isGroup(entry) &&
-      modulosPermitidos.has(entry.key) &&
+      (isAdmin || modulosPermitidos.has(entry.key)) &&
       (entry.key !== "cadastro" || isAdmin)
   );
   const allItems = navVisible.flatMap((entry) =>
