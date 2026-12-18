@@ -3,7 +3,16 @@
 import { useEffect, useState } from "react";
 import { Landmark, Plus, RefreshCw, Trash2, WalletCards } from "lucide-react";
 import toast from "react-hot-toast";
+import dynamic from "next/dynamic";
 import PageHeader from "@/components/PageHeader/PageHeader";
+
+const PluggyConnect = dynamic(
+  () =>
+    import("react-pluggy-connect").then(
+      (module) => module.PluggyConnect
+    ),
+  { ssr: false }
+);
 
 interface ContaBancaria {
   _id: string;
@@ -21,6 +30,8 @@ export default function ContasBancariasPage() {
   const [loading, setLoading] = useState(true);
   const [sincronizando, setSincronizando] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [connectToken, setConnectToken] = useState<string | null>(null);
+  const [conectandoBanco, setConectandoBanco] = useState(false);
   const [formData, setFormData] = useState({
     nome: "",
     banco: "",
@@ -89,6 +100,55 @@ export default function ContasBancariasPage() {
     }
   }
 
+  async function conectarBanco() {
+    try {
+      setConectandoBanco(true);
+      const response = await fetch(
+        "/api/financeiro/contas-bancarias/connect-token",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        }
+      );
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      setConnectToken(data.accessToken);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Erro ao iniciar a conexão bancária."
+      );
+    } finally {
+      setConectandoBanco(false);
+    }
+  }
+
+  async function concluirConexao(itemId: string) {
+    try {
+      const response = await fetch(
+        "/api/financeiro/contas-bancarias/sync",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ itemId }),
+        }
+      );
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      toast.success("Conta bancária conectada.");
+      setConnectToken(null);
+      await carregarContas();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Erro ao importar os saldos da conta."
+      );
+    }
+  }
+
   async function removerConta(conta: ContaBancaria) {
     if (!window.confirm(`Remover a conta "${conta.nome}"?`)) return;
     try {
@@ -129,12 +189,35 @@ export default function ContasBancariasPage() {
 
   return (
     <div className="space-y-6">
+      {connectToken && (
+        <PluggyConnect
+          connectToken={connectToken}
+          language="pt"
+          countries={["BR"]}
+          onSuccess={({ item }) => concluirConexao(item.id)}
+          onError={(error) => {
+            toast.error(error.message || "Erro na conexão bancária.");
+            setConnectToken(null);
+          }}
+          onClose={() => setConnectToken(null)}
+        />
+      )}
+
       <div className="flex items-start justify-between gap-4">
         <PageHeader
           title="Contas Bancárias"
           description="Visão dos saldos reais das contas bancárias"
         />
         <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={conectarBanco}
+            disabled={conectandoBanco}
+            className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 shadow-sm transition hover:bg-emerald-100 disabled:opacity-60"
+          >
+            <Landmark className="h-4 w-4" />
+            Conectar banco
+          </button>
           <button
             type="button"
             onClick={sincronizar}

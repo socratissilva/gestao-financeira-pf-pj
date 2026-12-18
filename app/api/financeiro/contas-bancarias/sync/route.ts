@@ -52,7 +52,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const response = await fetch("https://api.pluggy.ai/accounts", {
+    const body = await req.json().catch(() => ({}));
+    const itemId =
+      typeof body.itemId === "string" && body.itemId.trim()
+        ? body.itemId.trim()
+        : null;
+    const accountsUrl = itemId
+      ? `https://api.pluggy.ai/accounts?itemId=${encodeURIComponent(itemId)}`
+      : "https://api.pluggy.ai/accounts";
+
+    const response = await fetch(accountsUrl, {
       headers: { "X-API-KEY": apiKey },
     });
     if (!response.ok) {
@@ -89,7 +98,7 @@ export async function POST(req: NextRequest) {
               moeda: String(account.currencyCode || "BRL"),
               saldo: Number(account.balance ?? account.availableBalance ?? 0),
               pluggyAccountId: accountId,
-              pluggyItemId: account.itemId ? String(account.itemId) : null,
+              pluggyItemId: itemId || (account.itemId ? String(account.itemId) : null),
               sincronizadaEm: new Date(),
             },
             $setOnInsert: {
@@ -106,7 +115,7 @@ export async function POST(req: NextRequest) {
         pluggyAccountId: { $ne: null },
       });
 
-      const accountsById = new Map(
+      const accountsById = new Map<string, any>(
         accounts.map((account: any) => [String(account.id), account])
       );
 
