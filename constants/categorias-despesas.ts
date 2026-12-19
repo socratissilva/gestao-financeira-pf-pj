@@ -118,6 +118,7 @@ const LEGACY_CATEGORIAS: Record<
     { categoria: string; subcategoria: string }
 > = {
     AGUA: { categoria: "MORADIA", subcategoria: "AGUA" },
+    "CUIDADOS - CABELO": { categoria: "CUIDADOS", subcategoria: "CABELO" },
     INTERNET: { categoria: "MORADIA", subcategoria: "INTERNET" },
     LUZ: { categoria: "MORADIA", subcategoria: "LUZ" },
     ASSINATURAS: {

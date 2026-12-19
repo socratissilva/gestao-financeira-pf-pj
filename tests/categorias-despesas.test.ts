@@ -74,4 +74,8 @@ test("normaliza categorias históricas para as novas categorias e subseções", 
     getCategoriaDespesaLabel("MORADIA::AGUA"),
     "Moradia - Água"
   );
+  assert.equal(
+    getCategoriaDespesaLabel("CUIDADOS - CABELO"),
+    "Cuidados Pessoais - Corte de cabelo"
+  );
 });
