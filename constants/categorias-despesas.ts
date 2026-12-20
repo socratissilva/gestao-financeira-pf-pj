@@ -54,6 +54,7 @@ export const SUBCATEGORIAS_DESPESA: Record<string, OpcaoCategoriaDespesa[]> = {
         { value: "CASAL", label: "Casal" },
         { value: "FILHO", label: "Filho" },
         { value: "INDIVIDUAL", label: "Individual" },
+        { value: "RESERVA", label: "Reserva de Emergência" },
     ],
     IMPOSTOS: [
         { value: "IR", label: "Imposto de Renda" },
