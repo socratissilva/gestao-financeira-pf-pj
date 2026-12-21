@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader/PageHeader";
 import {
@@ -16,6 +16,7 @@ import {
 import toast from "react-hot-toast";
 import { CARTOES } from "@/constants/cartoes";
 import { getCategoriaDespesaLabel } from "@/constants/categorias-despesas";
+import { obterCompetenciaFatura } from "@/utils/faturas-cartao";
 
 const hoje = new Date();
 
@@ -26,7 +27,15 @@ const mesAtual = `${String(hoje.getUTCMonth() + 1).padStart(
 
 export default function DespesasPage() {
     const [despesas, setDespesas] = useState<any[]>([]);
+    const [pagamentosAntecipados, setPagamentosAntecipados] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [antecipacaoSelecionada, setAntecipacaoSelecionada] = useState<{
+        cartaoId: string;
+        mesAno: string;
+        nomeCartao: string;
+    } | null>(null);
+    const [valorAntecipacao, setValorAntecipacao] = useState("");
+    const [salvandoAntecipacao, setSalvandoAntecipacao] = useState(false);
 
     const [filterType, setFilterType] = useState<
         "month" | "year" | "day"
@@ -57,17 +66,30 @@ export default function DespesasPage() {
 
     async function carregarDespesas() {
         try {
-            const response = await fetch("/api/financeiro/despesas-previstas");
+            const [response, responseAntecipacoes] = await Promise.all([
+                fetch("/api/financeiro/despesas-previstas", { cache: "no-store" }),
+                fetch("/api/financeiro/cartoes/pagamentos-antecipados", { cache: "no-store" }),
+            ]);
 
             if (!response.ok) {
                 const text = await response.text();
                 throw new Error(text || "Erro ao buscar despesas");
             }
 
-            const data = await response.json();
+            if (!responseAntecipacoes.ok) {
+                const text = await responseAntecipacoes.text();
+                throw new Error(text || "Erro ao buscar pagamentos antecipados");
+            }
+
+            const [data, dataAntecipacoes] = await Promise.all([
+                response.json(),
+                responseAntecipacoes.json(),
+            ]);
             setDespesas(data.despesas_previstas || []);
+            setPagamentosAntecipados(dataAntecipacoes.pagamentosAntecipados || []);
         } catch (error) {
             console.error(error);
+            toast.error(error instanceof Error ? error.message : "Erro ao carregar despesas.");
         } finally {
             setLoading(false);
         }
@@ -326,6 +348,64 @@ export default function DespesasPage() {
         return String(despesa?.cartaoId || "cartao-sem-id");
     };
 
+    const abrirPagamentoAntecipado = (itens: any[], mesAno: string, nomeCartao: string) => {
+        const cartao = itens[0]?.cartaoId;
+        const cartaoId = String(
+            cartao && typeof cartao === "object" ? cartao._id || "" : cartao || ""
+        );
+
+        if (!cartaoId) {
+            toast.error("Não foi possível identificar o cartão desta fatura.");
+            return;
+        }
+
+        setValorAntecipacao("");
+        setAntecipacaoSelecionada({ cartaoId, mesAno, nomeCartao });
+    };
+
+    const registrarPagamentoAntecipado = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        const valor = Number(valorAntecipacao);
+        if (!Number.isFinite(valor) || valor <= 0) {
+            toast.error("Informe um valor maior que zero.");
+            return;
+        }
+
+        if (!antecipacaoSelecionada) return;
+
+        setSalvandoAntecipacao(true);
+
+        try {
+            const response = await fetch("/api/financeiro/cartoes/pagamentos-antecipados", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    cartaoId: antecipacaoSelecionada.cartaoId,
+                    mesAno: antecipacaoSelecionada.mesAno,
+                    valor,
+                }),
+            });
+            const payload = await response.json();
+
+            if (!response.ok) {
+                throw new Error(payload.message || "Erro ao registrar pagamento antecipado.");
+            }
+
+            setPagamentosAntecipados((prev) => [
+                ...prev,
+                payload.pagamentoAntecipado,
+            ]);
+            setAntecipacaoSelecionada(null);
+            toast.success("Pagamento antecipado registrado. Os lançamentos da fatura foram mantidos.");
+        } catch (error) {
+            console.error(error);
+            toast.error(error instanceof Error ? error.message : "Erro ao registrar pagamento antecipado.");
+        } finally {
+            setSalvandoAntecipacao(false);
+        }
+    };
+
     const toggleCartao = (key: string) => {
         setExpandedCartoes((prev) => ({
             ...prev,
@@ -357,8 +437,12 @@ export default function DespesasPage() {
         return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
     };
 
-    const confirmarPagamentoFatura = (itens: any[], nomeCartao: string) => {
-        const total = itens.reduce((acc, item) => acc + Number(item.valor || 0), 0);
+    const confirmarPagamentoFatura = (
+        itens: any[],
+        nomeCartao: string,
+        totalPendente: number
+    ) => {
+        const total = totalPendente;
 
         toast((t) => (
             <div className="flex min-w-[280px] flex-col gap-3">
@@ -929,9 +1013,18 @@ export default function DespesasPage() {
                                                     (acc: number, item: any) => acc + Number(item.valorPago || 0),
                                                     0
                                                 );
-                                                const todosPagos = grupo.itens.every(
-                                                    (item: any) => Number(item.valorPago || 0) >= Number(item.valor || 0)
+                                                const totalAntecipadoGrupo = pagamentosAntecipados
+                                                    .filter((pagamento) =>
+                                                        String(pagamento.cartaoId?._id || pagamento.cartaoId) === grupo.key &&
+                                                        obterCompetenciaFatura(pagamento.mesAno) === mesAno
+                                                    )
+                                                    .reduce((acc, pagamento) => acc + Number(pagamento.valor || 0), 0);
+                                                const totalFatura = Math.max(totalGrupo - totalAntecipadoGrupo, 0);
+                                                const totalPendenteGrupo = Math.max(
+                                                    totalFatura - totalPagoGrupo,
+                                                    0
                                                 );
+                                                const todosPagos = totalPendenteGrupo === 0;
                                                 const ultimaDataVencimento = grupo.itens
                                                     .map((item: any) => item.dataVencimento ? new Date(item.dataVencimento).getTime() : null)
                                                     .filter((valor: number | null) => valor !== null)
@@ -967,10 +1060,20 @@ export default function DespesasPage() {
                                                             </td>
 
                                                             <td className="px-4 py-3 font-semibold text-slate-800">
-                                                                {totalGrupo.toLocaleString("pt-BR", {
-                                                                    style: "currency",
-                                                                    currency: "BRL",
-                                                                })}
+                                                                <div>
+                                                                    {totalFatura.toLocaleString("pt-BR", {
+                                                                        style: "currency",
+                                                                        currency: "BRL",
+                                                                    })}
+                                                                    {totalAntecipadoGrupo > 0 && (
+                                                                        <p className="mt-1 text-xs font-normal text-slate-500">
+                                                                            Antecipado: {totalAntecipadoGrupo.toLocaleString("pt-BR", {
+                                                                                style: "currency",
+                                                                                currency: "BRL",
+                                                                            })}
+                                                                        </p>
+                                                                    )}
+                                                                </div>
                                                             </td>
 
                                                             <td className="px-4 py-3">
@@ -987,6 +1090,14 @@ export default function DespesasPage() {
                                                                         <Clock3 className="h-4 w-4" />
                                                                         Pendente
                                                                     </div>
+                                                                )}
+                                                                {totalAntecipadoGrupo > 0 && (
+                                                                    <p className="mt-1 text-xs text-blue-700">
+                                                                        Crédito antecipado: {totalAntecipadoGrupo.toLocaleString("pt-BR", {
+                                                                            style: "currency",
+                                                                            currency: "BRL",
+                                                                        })}
+                                                                    </p>
                                                                 )}
                                                             </td>
 
@@ -1005,10 +1116,21 @@ export default function DespesasPage() {
 
                                                             <td className="px-4 py-3 text-center">
                                                                 <div className="flex items-center justify-center gap-2">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => abrirPagamentoAntecipado(grupo.itens, mesAno, grupo.nome)}
+                                                                        className="rounded-lg border border-blue-200 bg-white px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50"
+                                                                    >
+                                                                        Antecipar Pagamento 
+                                                                    </button>
                                                                     {!todosPagos && (
                                                                         <button
                                                                             type="button"
-                                                                            onClick={() => confirmarPagamentoFatura(grupo.itens, grupo.nome)}
+                                                                            onClick={() => confirmarPagamentoFatura(
+                                                                                grupo.itens,
+                                                                                grupo.nome,
+                                                                                totalPendenteGrupo
+                                                                            )}
                                                                             className="rounded-lg bg-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-green-700"
                                                                         >
                                                                             Registrar Pagamento
@@ -1244,6 +1366,60 @@ export default function DespesasPage() {
                     </tbody>
                 </table>
             </div>
+
+            {antecipacaoSelecionada && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+                    <form
+                        onSubmit={registrarPagamentoAntecipado}
+                        className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl"
+                    >
+                        <div>
+                            <h2 className="text-lg font-semibold text-slate-900">
+                                Pagamento antecipado
+                            </h2>
+                            <p className="mt-1 text-sm text-slate-500">
+                                {antecipacaoSelecionada.nomeCartao} · {antecipacaoSelecionada.mesAno}
+                            </p>
+                            <p className="mt-2 text-sm text-slate-600">
+                                O valor será descontado do total da fatura, sem alterar os lançamentos.
+                            </p>
+                        </div>
+
+                        <label className="block text-sm font-medium text-slate-700">
+                            Valor do crédito
+                            <input
+                                autoFocus
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                required
+                                value={valorAntecipacao}
+                                onChange={(event) => setValorAntecipacao(event.target.value)}
+                                className="mt-1 w-full rounded-xl border border-slate-300 px-4 py-2"
+                                placeholder="0,00"
+                            />
+                        </label>
+
+                        <div className="flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setAntecipacaoSelecionada(null)}
+                                disabled={salvandoAntecipacao}
+                                className="rounded-xl border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={salvandoAntecipacao}
+                                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                            >
+                                {salvandoAntecipacao ? "Registrando..." : "Registrar crédito"}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
 
         </div>
     );

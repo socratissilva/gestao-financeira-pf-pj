@@ -4,12 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import PageHeader from "@/components/PageHeader/PageHeader";
 import { CreditCard, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
+import { calcularSaldoFaturasCartao, obterCompetenciaFatura } from "@/utils/faturas-cartao";
 
 export default function CartoesPage() {
     const router = useRouter();
 
     const [cartoes, setCartoes] = useState<any[]>([]);
     const [despesas, setDespesas] = useState<any[]>([]);
+    const [pagamentosAntecipados, setPagamentosAntecipados] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
     const hoje = new Date();
@@ -31,17 +34,28 @@ export default function CartoesPage() {
         try {
             setLoading(true);
 
-            const [resCartoes, resDespesas] = await Promise.all([
+            const [resCartoes, resDespesas, resAntecipacoes] = await Promise.all([
                 fetch("/api/financeiro/cartoes", { cache: "no-store" }),
                 fetch("/api/financeiro/despesas-previstas", { cache: "no-store" }),
+                fetch("/api/financeiro/cartoes/pagamentos-antecipados", { cache: "no-store" }),
             ]);
 
-            const cartoesData = await resCartoes.json();
-            const despesasData = await resDespesas.json();
+            if (!resCartoes.ok || !resDespesas.ok || !resAntecipacoes.ok) {
+                throw new Error("Não foi possível carregar os dados dos cartões.");
+            }
 
+            const [cartoesData, despesasData, antecipacoesData] = await Promise.all([
+                resCartoes.json(),
+                resDespesas.json(),
+                resAntecipacoes.json(),
+            ]);
 
             setCartoes(cartoesData || []);
             setDespesas(despesasData.despesas_previstas || []);
+            setPagamentosAntecipados(antecipacoesData.pagamentosAntecipados || []);
+        } catch (error) {
+            console.error(error);
+            toast.error(error instanceof Error ? error.message : "Erro ao carregar cartões.");
         } finally {
             setLoading(false);
         }
@@ -58,11 +72,8 @@ export default function CartoesPage() {
     }, []);
 
     const getCompetencia = (dateStr: string) => {
-        const data = new Date(dateStr);
-
-        return `${String(
-            data.getUTCMonth() + 1
-        ).padStart(2, "0")}-${data.getUTCFullYear()}`;
+        const [ano, mes] = obterCompetenciaFatura(dateStr).split("-");
+        return `${mes}-${ano}`;
     };
 
     const mesesPT = [
@@ -94,22 +105,13 @@ export default function CartoesPage() {
             const gastosDoCartao = despesas.filter(
                 (d) => String(d.cartaoId?._id || d.cartaoId) === idCartao
             );
+            const pagamentosDoCartao = pagamentosAntecipados.filter(
+                (pagamento) => String(pagamento.cartaoId?._id || pagamento.cartaoId) === idCartao
+            );
 
-            const abertasGlobais = gastosDoCartao.filter((d) => {
-                const valor = Number(d.valor || 0);
-                const pago = Number(d.valorPago || 0);
-
-                return pago < valor;
-            });
-
-            const totalEmAbertoGlobal = abertasGlobais.reduce(
-                (acc, d) => {
-                    const valor = Number(d.valor || 0);
-                    const pago = Number(d.valorPago || 0);
-
-                    return acc + Math.max(valor - pago, 0);
-                },
-                0
+            const totalEmAbertoGlobal = calcularSaldoFaturasCartao(
+                gastosDoCartao,
+                pagamentosDoCartao
             );
 
             // -------------------------
@@ -131,9 +133,7 @@ export default function CartoesPage() {
                 comprasFiltradas = gastosDoCartao.filter((d) => {
                     const data = new Date(d.mesAno);
 
-                    const competencia = `${data.getUTCFullYear()}-${String(
-                        data.getUTCMonth() + 1
-                    ).padStart(2, "0")}`;
+                    const competencia = obterCompetenciaFatura(data);
 
                     return (
                         competencia >= startMonth &&
@@ -183,23 +183,10 @@ export default function CartoesPage() {
                 }))
             );
 
-            const totalGasto = abertas.reduce((acc, d) => {
-                const valor = Number(d.valor || 0);
-                const pago = Number(d.valorPago || 0);
-
-                return acc + Math.max(valor - pago, 0);
-            }, 0);
-
-
-            // -------------------------
-            // TOTAL EM ABERTO
-            // -------------------------
-            const totalEmAberto = abertas.reduce((acc, d) => {
-                const valor = Number(d.valor || 0);
-                const pago = Number(d.valorPago || 0);
-
-                return acc + Math.max(valor - pago, 0);
-            }, 0);
+            const totalGasto = calcularSaldoFaturasCartao(
+                comprasFiltradas,
+                pagamentosDoCartao
+            );
 
             const limite = Number(cartao.limite || 0);
 
@@ -230,6 +217,7 @@ export default function CartoesPage() {
     }, [
         cartoes,
         despesas,
+        pagamentosAntecipados,
         filterType,
         selectedMonth,
         selectedYear,

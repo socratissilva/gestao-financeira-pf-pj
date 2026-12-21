@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { calcularSaldoFaturasCartao } from "../utils/faturas-cartao";
+
+test("abate antecipações na competência correta sem compensar outra fatura", () => {
+  const despesas = [
+    { mesAno: "2026-03-01T00:00:00.000Z", valor: 80, valorPago: 20 },
+    { mesAno: "2026-04-01T00:00:00.000Z", valor: 80, valorPago: 0 },
+  ];
+  const pagamentosAntecipados = [
+    { mesAno: "2026-03-01T00:00:00.000Z", valor: 30 },
+    { mesAno: "2026-04-01T00:00:00.000Z", valor: 100 },
+  ];
+
+  assert.equal(
+    calcularSaldoFaturasCartao(despesas, pagamentosAntecipados),
+    30
+  );
+  assert.equal(despesas[0].valorPago, 20);
+  assert.equal(despesas[1].valor, 80);
+});
+
+test("soma pagamentos antecipados parciais e limita o saldo a zero", () => {
+  assert.equal(
+    calcularSaldoFaturasCartao(
+      [{ mesAno: "2026-03-01T00:00:00.000Z", valor: 100 }],
+      [
+        { mesAno: "2026-03-01T00:00:00.000Z", valor: 25 },
+        { mesAno: "2026-03-01T00:00:00.000Z", valor: 15 },
+      ]
+    ),
+    60
+  );
+  assert.equal(
+    calcularSaldoFaturasCartao(
+      [{ mesAno: "2026-03-01T00:00:00.000Z", valor: 100 }],
+      [{ mesAno: "2026-03-01T00:00:00.000Z", valor: 150 }]
+    ),
+    0
+  );
+});
