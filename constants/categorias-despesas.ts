@@ -74,6 +74,9 @@ export const SUBCATEGORIAS_DESPESA: Record<string, OpcaoCategoriaDespesa[]> = {
         { value: "INTERNET", label: "Internet" },
         { value: "LUZ", label: "Luz" },
         { value: "MANUTENCAO_CASA", label: "Manutenção da Casa" },
+        { value: "ELETRO", label: "Eletrodomésticos" },
+        { value: "MOVEIS", label: "Móveis" },
+        { value: "FILHO", label: "Compras para o Filho" },
         { value: "OUTROS", label: "Outros" },
     ],
     SAUDE: [
