@@ -9,6 +9,7 @@ interface PieChartProps {
   title: string;
   colors?: string[];
   categoryLabels?: Record<string, string>;
+  legendLimit?: number;
 }
 
 const CORES_PADRAO = [
@@ -38,6 +39,7 @@ export function DashboardPieChart({
   title,
   colors = CORES_PADRAO,
   categoryLabels,
+  legendLimit,
 }: PieChartProps) {
   const dadosFormatados = data.map((item) => ({
     ...item,
@@ -45,6 +47,16 @@ export function DashboardPieChart({
       ? categoryLabels[item.name] ?? item.name
       : getCategoriaDespesaLabel(item.name),
   }));
+  const dadosLegenda =
+    legendLimit === undefined
+      ? undefined
+      : [...dadosFormatados]
+          .map((item, index) => ({
+            ...item,
+            color: colors[index % colors.length],
+          }))
+          .sort((a, b) => b.value - a.value)
+          .slice(0, legendLimit)
 
   const CustomTooltip = ({ active, payload }: any) => {
     if (active && payload?.length) {
@@ -90,7 +102,28 @@ export function DashboardPieChart({
               ))}
             </Pie>
             <Tooltip content={<CustomTooltip />} />
-            <Legend />
+            {dadosLegenda ? (
+              <Legend
+                content={() => (
+                  <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+                    {dadosLegenda.map((item) => (
+                      <li
+                        key={item.name}
+                        className="flex items-center gap-1 text-sm"
+                      >
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span>{item.name}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              />
+            ) : (
+              <Legend />
+            )}
           </PieChart>
         </ResponsiveContainer>
       ) : (

@@ -733,6 +733,7 @@ export default function VisaoGeralFinanceiro() {
                 ? "Despesas Previstas por Categoria"
                 : "Despesas Pagas por Categoria"
             }
+            legendLimit={5}
           />
           <DashboardRevenueSourcesChart
             data={receitasPorCategoriaSelecionadas}
