@@ -98,7 +98,7 @@ const NAV: NavEntry[] = [
       { label: "Visão Geral", href: "/investimentos", icon: LineChart },
       { label: "Carteira", href: "/investimentos/carteira", icon: Briefcase },
       { label: "Aportes", href: "/investimentos/aportes", icon: PiggyBank },
-      { label: "Dividendos", href: "/investimentos/dividendos", icon: Landmark },
+      { label: "Reserva de Emergência", href: "/investimentos/reserva-emergencia", icon: Landmark },
       { label: "Renda Fixa", href: "/investimentos/renda-fixa", icon: Shield },
       { label: "Criptomoedas", href: "/investimentos/cripto", icon: Bitcoin },
       { label: "Preço Teto", href: "/investimentos/preco-teto", icon: BadgeDollarSign },

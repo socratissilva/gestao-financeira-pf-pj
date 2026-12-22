@@ -14,6 +14,7 @@ import {
   ChevronDown,
   CircleDollarSign,
   LoaderCircle,
+  PiggyBank,
   RefreshCw,
   TrendingUp,
 } from "lucide-react";
@@ -196,6 +197,8 @@ export default function InvestimentosOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [emergencyReserveBalance, setEmergencyReserveBalance] = useState<number | null>(null);
+  const [emergencyReserveError, setEmergencyReserveError] = useState(false);
   const [patrimonialFilter, setPatrimonialFilter] = useState("TODOS");
   const [patrimonialPeriod, setPatrimonialPeriod] = useState(12);
 
@@ -216,6 +219,29 @@ export default function InvestimentosOverviewPage() {
     }
   }, []);
 
+  const loadEmergencyReserve = useCallback(async () => {
+    try {
+      const response = await fetch("/api/investimentos/reserva-emergencia", {
+        cache: "no-store",
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Não foi possível carregar o saldo da reserva.");
+      }
+
+      const total = (result.contas as Array<{ saldo: number }>).reduce(
+        (sum, conta) => sum + conta.saldo,
+        0
+      );
+      setEmergencyReserveBalance(total);
+      setEmergencyReserveError(false);
+    } catch (loadError) {
+      console.error("Erro ao carregar saldo da reserva de emergência:", loadError);
+      setEmergencyReserveBalance(null);
+      setEmergencyReserveError(true);
+    }
+  }, []);
+
   useEffect(() => {
     void loadDashboard();
     const interval = window.setInterval(() => void loadDashboard(true), 60_000);
@@ -225,6 +251,12 @@ export default function InvestimentosOverviewPage() {
       unsubscribe();
     };
   }, [loadDashboard]);
+
+  useEffect(() => {
+    void loadEmergencyReserve();
+    const interval = window.setInterval(() => void loadEmergencyReserve(), 60_000);
+    return () => window.clearInterval(interval);
+  }, [loadEmergencyReserve]);
 
   const unquoted = data?.posicoes.filter((position) => position.valorAtualBRL === null) ?? [];
   const sectors = data?.graficos.porSetor ?? [];
@@ -361,7 +393,7 @@ export default function InvestimentosOverviewPage() {
           <Link href="/investimentos/carteira" className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
             <BriefcaseBusiness className="h-4 w-4" /> Abrir carteira <ArrowRight className="h-4 w-4" />
           </Link>
-          <button type="button" onClick={() => void loadDashboard(true)} disabled={refreshing} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+          <button type="button" onClick={() => { void loadDashboard(true); void loadEmergencyReserve(); }} disabled={refreshing} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
             <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} /> Atualizar
           </button>
         </div>
@@ -372,7 +404,7 @@ export default function InvestimentosOverviewPage() {
 
       {data && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             {[
               {
                 label: "Patrimônio atual",
@@ -411,6 +443,21 @@ export default function InvestimentosOverviewPage() {
                 iconStyle: "bg-amber-50 text-amber-700",
                 accent: "from-amber-500 to-yellow-400",
                 valueStyle: (summary?.lucroRealizadoBRL ?? 0) >= 0 ? "text-slate-950" : "text-rose-700",
+              },
+              {
+                label: "Reserva de emergência",
+                value: emergencyReserveError
+                  ? "Indisponível"
+                  : emergencyReserveBalance === null
+                    ? "Carregando..."
+                    : currency(emergencyReserveBalance),
+                detail: emergencyReserveError
+                  ? "Não foi possível carregar o saldo"
+                  : "Saldo total nas instituições",
+                icon: PiggyBank,
+                iconStyle: "bg-emerald-50 text-emerald-700",
+                accent: "from-emerald-500 to-teal-400",
+                valueStyle: "text-emerald-700",
               },
             ].map((card) => (
               <section key={card.label} className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
