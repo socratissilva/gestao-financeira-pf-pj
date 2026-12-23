@@ -1,29 +1,65 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
-import PageHeader from "@/components/PageHeader/PageHeader";
 import {
+    AlertTriangle,
+    CalendarDays,
+    CheckCircle,
+    Clock3,
     Edit,
+    Filter,
     Plus,
     Trash2,
     TrendingDown,
-    CheckCircle,
-    Clock3,
-    AlertTriangle,
-    TrendingUp,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { CARTOES } from "@/constants/cartoes";
 import { getCategoriaDespesaLabel } from "@/constants/categorias-despesas";
 import { obterCompetenciaFatura } from "@/utils/faturas-cartao";
 
 const hoje = new Date();
+const anoAtual = String(hoje.getFullYear());
+const NOMES_MESES = [
+    "Janeiro",
+    "Fevereiro",
+    "Março",
+    "Abril",
+    "Maio",
+    "Junho",
+    "Julho",
+    "Agosto",
+    "Setembro",
+    "Outubro",
+    "Novembro",
+    "Dezembro",
+];
 
-const mesAtual = `${String(hoje.getUTCMonth() + 1).padStart(
+const mesAtual = `${String(hoje.getMonth() + 1).padStart(
     2,
-    "0"
-)}-${hoje.getUTCFullYear()}`;
+    "0",
+)}-${anoAtual}`;
+
+function formatCurrency(value: number) {
+    return value.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+    });
+}
+
+function formatMonthFilter(value: string) {
+    const [month, year] = value.split("-");
+    if (!month || !year) return value;
+    return new Date(Number(year), Number(month) - 1).toLocaleDateString("pt-BR", {
+        month: "long",
+        year: "numeric",
+    });
+}
+
+function formatMonthInput(value: string) {
+    const [year, month] = value.split("-");
+    if (!month || !year) return value;
+    return formatMonthFilter(`${month}-${year}`);
+}
 
 export default function DespesasPage() {
     const [despesas, setDespesas] = useState<any[]>([]);
@@ -41,13 +77,12 @@ export default function DespesasPage() {
         "month" | "year" | "day"
     >("month");
 
-    const [selectedMonth, setSelectedMonth] = useState("");
-    const [selectedYear, setSelectedYear] = useState("");
+    const [selectedMonth, setSelectedMonth] = useState(mesAtual);
+    const [selectedYear, setSelectedYear] = useState(anoAtual);
 
-    const [startMonth, setStartMonth] = useState("");
-    const [endMonth, setEndMonth] = useState("");
+    const [startMonth, setStartMonth] = useState(`${anoAtual}-${mesAtual.split("-")[0]}`);
+    const [endMonth, setEndMonth] = useState(`${anoAtual}-${mesAtual.split("-")[0]}`);
 
-    const [isInitialized, setIsInitialized] = useState(false);
     const [expandedCartoes, setExpandedCartoes] = useState<Record<string, boolean>>({});
 
     function toUTCDate(dateValue: string | Date) {
@@ -275,14 +310,10 @@ export default function DespesasPage() {
     ]);
 
     const totalDespesas = useMemo(() => {
-        return despesasFiltradas.reduce((acc, item) => {
-            const valor =
-                Number(item.valorPago) > 0
-                    ? Number(item.valorPago)
-                    : Number(item.valor);
-
-            return acc + valor;
-        }, 0);
+        return despesasFiltradas.reduce(
+            (acc, item) => acc + Number(item.valor || 0),
+            0
+        );
     }, [despesasFiltradas]);
 
     const totalPago = useMemo(() => {
@@ -294,25 +325,9 @@ export default function DespesasPage() {
     }, [despesasFiltradas]);
 
     const despesasAgrupadas = useMemo(() => {
-        let lista = [...despesasFiltradas];
-
-        // ✅ ORDENAÇÃO GLOBAL (FUNCIONA PARA MONTH / YEAR / DAY)
-        lista.sort((a, b) => {
-            const da = a.dataVencimento
-                ? new Date(a.dataVencimento).getTime()
-                : 0;
-
-            const db = b.dataVencimento
-                ? new Date(b.dataVencimento).getTime()
-                : 0;
-
-            return da - db;
-        });
-
-
         const grupos: Record<string, any[]> = {};
 
-        lista.forEach((despesa) => {
+        despesasFiltradas.forEach((despesa) => {
             const data = new Date(despesa.dataProjecao || despesa.mesAno);
 
             const chave = `${data.getUTCFullYear()}-${String(
@@ -323,10 +338,56 @@ export default function DespesasPage() {
             grupos[chave].push(despesa);
         });
 
+        Object.values(grupos).forEach((despesasMes) => {
+            despesasMes.sort((a, b) => {
+                const valorPagoDiff = Number(b.valorPago || 0) - Number(a.valorPago || 0);
+                if (valorPagoDiff !== 0) return valorPagoDiff;
+
+                const vencimentoA = a.dataVencimento
+                    ? new Date(a.dataVencimento).getTime()
+                    : Number.POSITIVE_INFINITY;
+                const vencimentoB = b.dataVencimento
+                    ? new Date(b.dataVencimento).getTime()
+                    : Number.POSITIVE_INFINITY;
+
+                return vencimentoA - vencimentoB;
+            });
+        });
+
         return Object.entries(grupos).sort(([a], [b]) =>
             a.localeCompare(b)
         );
-    }, [despesasFiltradas, filterType]);
+    }, [despesasFiltradas]);
+
+    function selecionarAno(ano: string) {
+        setSelectedYear(ano);
+
+        const [mes] = selectedMonth.split("-");
+        const mesAno = `${mes}-${ano}`;
+        const mesesDoAno = mesesDisponiveis.filter((item) => item.endsWith(`-${ano}`));
+
+        setSelectedMonth(
+            mesesDoAno.includes(mesAno)
+                ? mesAno
+                : mesesDoAno.at(-1) ?? mesAno
+        );
+    }
+
+    function selecionarTipoFiltro(tipo: "month" | "year" | "day") {
+        setFilterType(tipo);
+        if (tipo === "day") {
+            const [mes, ano] = selectedMonth.split("-");
+            const competencia = `${ano}-${mes}`;
+            setStartMonth(competencia);
+            setEndMonth(competencia);
+        }
+    }
+
+    const filtroPeriodoLabel = filterType === "month"
+        ? formatMonthFilter(selectedMonth)
+        : filterType === "year"
+            ? selectedYear
+            : `${formatMonthInput(startMonth)} a ${formatMonthInput(endMonth)}`;
 
     const getCartaoDisplayName = (despesa: any) => {
         if (despesa?.cartaoId && typeof despesa.cartaoId === "object") {
@@ -696,212 +757,282 @@ export default function DespesasPage() {
         }
     };
 
-    if (loading) return <div className="p-6">Carregando...</div>;
-    return (
-        <div className="space-y-6">
-
-            {/* HEADER */}
-            <div className="flex items-start justify-between">
-                <PageHeader
-                    title="Gestão de Despesas"
-                    description="Gerencie suas despesas e saídas financeiras"
-                />
-
-                <Link
-                    href="/financeiro/despesas-previstas/novo"
-                    className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
-                >
-                    <Plus className="h-4 w-4" />
-                    Nova Despesa
-                </Link>
-            </div>
-
-            {/* FILTROS */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-
-                    <div className="flex flex-wrap items-center gap-5">
-
-                        <label className="flex items-center gap-2">
-                            <input
-                                type="radio"
-                                name="filterType"
-                                value="month"
-                                checked={filterType === "month"}
-                                onChange={() => setFilterType("month")}
-                                className="h-4 w-4 cursor-pointer"
-                            />
-
-                            <span className="text-sm font-medium text-slate-700">
-                                Por Mês
-                            </span>
-                        </label>
-
-                        <label className="flex items-center gap-2">
-                            <input
-                                type="radio"
-                                name="filterType"
-                                value="year"
-                                checked={filterType === "year"}
-                                onChange={() => setFilterType("year")}
-                                className="h-4 w-4 cursor-pointer"
-                            />
-
-                            <span className="text-sm font-medium text-slate-700">
-                                Por Ano
-                            </span>
-                        </label>
-
-                        <label className="flex items-center gap-2">
-                            <input
-                                type="radio"
-                                name="filterType"
-                                value="day"
-                                checked={filterType === "day"}
-                                onChange={() => setFilterType("day")}
-                                className="h-4 w-4 cursor-pointer"
-                            />
-
-                            <span className="text-sm font-medium text-slate-700">
-                                Por Período
-                            </span>
-                        </label>
-
+    if (loading) {
+        return (
+            <div className="-m-6 min-h-full bg-slate-50 p-5 sm:p-7">
+                <div className="mx-auto max-w-[1500px] animate-pulse space-y-6">
+                    <div className="h-24 rounded-2xl bg-slate-200" />
+                    <div className="h-28 rounded-2xl bg-slate-200" />
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        {[1, 2, 3].map((item) => (
+                            <div key={item} className="h-28 rounded-2xl bg-slate-200" />
+                        ))}
                     </div>
+                    <div className="h-80 rounded-2xl bg-slate-200" />
+                </div>
+            </div>
+        );
+    }
 
-                    {filterType === "month" ? (
+    return (
+        <div className="-m-6 flex min-h-full bg-slate-50 text-slate-900">
+            <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto bg-slate-900 px-4 py-6 text-white lg:flex">
+                <Link href="/financeiro/despesas-previstas" className="mb-8 flex items-center gap-3 px-1">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-500/15 text-red-300">
+                        <TrendingDown size={21} />
+                    </span>
+                    <span className="text-sm font-bold leading-tight">
+                        Financeiro
+                        <span className="block text-slate-400">Gestão de Despesas</span>
+                    </span>
+                </Link>
 
-                        <select
-                            value={selectedMonth}
-                            onChange={(e) =>
-                                setSelectedMonth(e.target.value)
-                            }
-                            className="rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-900 focus:border-green-500 focus:outline-none"
-                        >
-                            {mesesDisponiveis.map((mes) => {
+                <div className="mb-6 rounded-xl border border-white/10 bg-white/5 p-3">
+                    <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        <Filter size={14} /> Período
+                    </div>
+                    <div className="grid grid-cols-3 gap-1 rounded-lg bg-black/20 p-1">
+                        {(["month", "year", "day"] as const).map((type) => (
+                            <button
+                                key={type}
+                                type="button"
+                                onClick={() => selecionarTipoFiltro(type)}
+                                aria-pressed={filterType === type}
+                                className={`rounded-md px-2 py-1.5 text-xs font-medium transition ${
+                                    filterType === type
+                                        ? "bg-red-600 text-white shadow-sm"
+                                        : "text-slate-400 hover:text-white"
+                                }`}
+                            >
+                                {type === "month" ? "Mês" : type === "year" ? "Ano" : "Período"}
+                            </button>
+                        ))}
+                    </div>
+                </div>
 
-                                const [numeroMes, ano] = mes.split("-");
+                <div className="mb-6">
+                    <div className="mb-2 flex items-center justify-between px-1">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Ano</p>
+                        <CalendarDays size={14} className="text-slate-500" />
+                    </div>
+                    <div className="flex max-h-36 flex-col gap-1 overflow-y-auto">
+                        {(anosDisponiveis.length ? anosDisponiveis : [anoAtual]).map((ano) => (
+                            <button
+                                key={ano}
+                                type="button"
+                                onClick={() => selecionarAno(ano)}
+                                aria-pressed={selectedYear === ano}
+                                className={`rounded-lg px-3 py-2 text-left text-sm transition ${
+                                    selectedYear === ano
+                                        ? "bg-red-600 font-semibold text-white"
+                                        : "text-slate-400 hover:bg-white/5 hover:text-white"
+                                }`}
+                            >
+                                {ano}
+                            </button>
+                        ))}
+                    </div>
+                </div>
 
-                                const nomeMes = new Date(
-                                    Number(ano),
-                                    Number(numeroMes) - 1
-                                ).toLocaleDateString("pt-BR", {
-                                    month: "long",
-                                });
-
+                {filterType === "month" && (
+                    <div className="mb-4">
+                        <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                            Mês de {selectedYear}
+                        </p>
+                        <div className="flex max-h-[42vh] flex-col gap-0.5 overflow-y-auto">
+                            {NOMES_MESES.map((nomeMes, index) => {
+                                const mes = String(index + 1).padStart(2, "0");
+                                const chave = `${mes}-${selectedYear}`;
                                 return (
-                                    <option
-                                        key={mes}
-                                        value={mes}
+                                    <button
+                                        key={chave}
+                                        type="button"
+                                        onClick={() => setSelectedMonth(chave)}
+                                        aria-pressed={selectedMonth === chave}
+                                        className={`rounded-lg px-3 py-2 text-left text-sm capitalize transition ${
+                                            selectedMonth === chave
+                                                ? "bg-red-600 font-semibold text-white"
+                                                : "text-slate-400 hover:bg-white/5 hover:text-white"
+                                        }`}
                                     >
-                                        {nomeMes.charAt(0).toUpperCase() +
-                                            nomeMes.slice(1)}{" "}
-                                        {ano}
-                                    </option>
+                                        {nomeMes}
+                                    </button>
                                 );
                             })}
-                        </select>
+                        </div>
+                    </div>
+                )}
 
-                    ) : filterType === "year" ? (
-
-                        <select
-                            value={selectedYear}
-                            onChange={(e) =>
-                                setSelectedYear(e.target.value)
-                            }
-                            className="rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-900 focus:border-green-500 focus:outline-none"
-                        >
-                            {anosDisponiveis.map((ano) => (
-                                <option
-                                    key={ano}
-                                    value={ano}
-                                >
-                                    {ano}
-                                </option>
-                            ))}
-                        </select>
-
-                    ) : (
-
-                        <div className="flex flex-col gap-3 sm:flex-row">
-
+                {filterType === "day" && (
+                    <div className="space-y-3">
+                        <label className="block text-xs font-medium text-slate-400">
+                            Início
                             <input
                                 type="month"
                                 value={startMonth}
-                                onChange={(e) => setStartMonth(e.target.value)}
-                                className="rounded-xl border border-slate-300 px-4 py-2 text-sm"
+                                onChange={(event) => setStartMonth(event.target.value)}
+                                className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
                             />
-
+                        </label>
+                        <label className="block text-xs font-medium text-slate-400">
+                            Fim
                             <input
                                 type="month"
                                 value={endMonth}
-                                onChange={(e) => setEndMonth(e.target.value)}
-                                className="rounded-xl border border-slate-300 px-4 py-2 text-sm"
+                                onChange={(event) => setEndMonth(event.target.value)}
+                                className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
                             />
-
-                        </div>
-
-                    )}
-                </div>
-            </div>
-
-            {/* RESUMO */}
-            <div className="grid gap-4 md:grid-cols-2">
-                <div className="rounded-2xl border border-red-100 bg-white p-5 shadow-sm">
-                    <div className="flex items-center gap-3">
-                        <div className="rounded-xl bg-red-100 p-3">
-                            <TrendingDown className="h-5 w-5 text-red-600" />
-                        </div>
-
-                        <div>
-                            <p className="text-sm text-slate-500">
-                                Total Despesa
-                            </p>
-
-                            <p className="text-2xl font-bold text-red-600">
-                                {totalDespesas.toLocaleString(
-                                    "pt-BR",
-                                    {
-                                        style: "currency",
-                                        currency: "BRL",
-                                    }
-                                )}
-                            </p>
-                        </div>
+                        </label>
                     </div>
+                )}
+
+                <div className="mt-auto border-t border-white/10 pt-4">
+                    <p className="text-xs text-slate-500">Período selecionado</p>
+                    <p className="mt-1 font-semibold capitalize text-slate-200">{filtroPeriodoLabel}</p>
                 </div>
-                <div className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm">
-                    <div className="flex items-center gap-3">
+            </aside>
 
-                        <div className="rounded-xl bg-green-100 p-3">
-                            <TrendingUp className="h-5 w-5 text-green-600" />
-                        </div>
-
+            <main className="min-w-0 flex-1 p-4 pb-6 sm:p-6 xl:p-8">
+                <div className="mx-auto max-w-[1500px] space-y-6">
+                    <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <p className="text-sm text-slate-500">
-                                Despesas Pagas
-                            </p>
-
-                            <p className="text-2xl font-bold text-green-600">
-                                {totalPago.toLocaleString(
-                                    "pt-BR",
-                                    {
-                                        style: "currency",
-                                        currency: "BRL",
-                                    }
-                                )}
+                            <p className="text-xs font-bold uppercase tracking-[0.16em] text-red-700">Financeiro</p>
+                            <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+                                Gestão de Despesas
+                            </h1>
+                            <p className="mt-1 text-sm text-slate-500">
+                                Despesas previstas e pagas em {filtroPeriodoLabel}.
                             </p>
                         </div>
+                        <Link
+                            href="/financeiro/despesas-previstas/novo"
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 hover:shadow-md"
+                        >
+                            <Plus className="h-4 w-4" />
+                            Nova Despesa
+                        </Link>
+                    </header>
 
-                    </div>
-                </div>
-            </div>
+                    <section className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:hidden">
+                        <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-slate-600">Visualizar</span>
+                            <select
+                                value={filterType}
+                                onChange={(event) => {
+                                    const value = event.target.value;
+                                    selecionarTipoFiltro(value === "year" ? "year" : value === "day" ? "day" : "month");
+                                }}
+                                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                            >
+                                <option value="month">Por mês</option>
+                                <option value="year">Por ano</option>
+                                <option value="day">Por período</option>
+                            </select>
+                        </label>
+                        <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-slate-600">Ano</span>
+                            <select
+                                value={selectedYear}
+                                onChange={(event) => selecionarAno(event.target.value)}
+                                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                            >
+                                {(anosDisponiveis.length ? anosDisponiveis : [anoAtual]).map((ano) => (
+                                    <option key={ano} value={ano}>{ano}</option>
+                                ))}
+                            </select>
+                        </label>
+                        {filterType === "month" && (
+                            <label className="col-span-2 block">
+                                <span className="mb-1 block text-xs font-semibold text-slate-600">Mês</span>
+                                <select
+                                    value={selectedMonth}
+                                    onChange={(event) => setSelectedMonth(event.target.value)}
+                                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm capitalize text-slate-900"
+                                >
+                                    {NOMES_MESES.map((nomeMes, index) => {
+                                        const key = `${String(index + 1).padStart(2, "0")}-${selectedYear}`;
+                                        return <option key={key} value={key}>{nomeMes}</option>;
+                                    })}
+                                </select>
+                            </label>
+                        )}
+                        {filterType === "day" && (
+                            <>
+                                <label className="block">
+                                    <span className="mb-1 block text-xs font-semibold text-slate-600">Início</span>
+                                    <input
+                                        type="month"
+                                        value={startMonth}
+                                        onChange={(event) => setStartMonth(event.target.value)}
+                                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                                    />
+                                </label>
+                                <label className="block">
+                                    <span className="mb-1 block text-xs font-semibold text-slate-600">Fim</span>
+                                    <input
+                                        type="month"
+                                        value={endMonth}
+                                        onChange={(event) => setEndMonth(event.target.value)}
+                                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                                    />
+                                </label>
+                            </>
+                        )}
+                    </section>
 
+                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        <article className="rounded-2xl border border-red-100 bg-white p-5 shadow-sm transition hover:shadow-md">
+                            <div className="flex items-start justify-between gap-3">
+                                <div>
+                                    <p className="text-sm font-medium text-slate-500">Total provisionado</p>
+                                    <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{formatCurrency(totalDespesas)}</p>
+                                    <p className="mt-1 text-xs text-slate-500">Despesas previstas no período</p>
+                                </div>
+                                <span className="rounded-xl bg-red-50 p-3 text-red-600">
+                                    <TrendingDown size={20} />
+                                </span>
+                            </div>
+                        </article>
+                        <article className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition hover:shadow-md">
+                            <div className="flex items-start justify-between gap-3">
+                                <div>
+                                    <p className="text-sm font-medium text-slate-500">Total pago</p>
+                                    <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-700">{formatCurrency(totalPago)}</p>
+                                    <p className="mt-1 text-xs text-slate-500">Valores já confirmados</p>
+                                </div>
+                                <span className="rounded-xl bg-emerald-50 p-3 text-emerald-600">
+                                    <CheckCircle size={20} />
+                                </span>
+                            </div>
+                        </article>
+                        <article className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm transition hover:shadow-md sm:col-span-2 xl:col-span-1">
+                            <div className="flex items-start justify-between gap-3">
+                                <div>
+                                    <p className="text-sm font-medium text-slate-500">A pagar</p>
+                                    <p className="mt-2 text-2xl font-bold tracking-tight text-amber-700">{formatCurrency(Math.max(totalDespesas - totalPago, 0))}</p>
+                                    <p className="mt-1 text-xs text-slate-500">Diferença entre provisionado e pago</p>
+                                </div>
+                                <span className="rounded-xl bg-amber-50 p-3 text-amber-600">
+                                    <Clock3 size={20} />
+                                </span>
+                            </div>
+                        </article>
+                    </section>
 
-            {/* TABELA */}
-            <div className="overflow-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-                <table className="w-full">
-                    <thead className="bg-slate-50">
+                    <section className="space-y-4" aria-label="Lançamentos de despesas">
+                        <div className="flex flex-wrap items-end justify-between gap-2">
+                            <div>
+                                <h2 className="text-lg font-bold text-slate-900">Lançamentos</h2>
+                                <p className="mt-0.5 text-sm text-slate-500">
+                                    {despesasFiltradas.length} {despesasFiltradas.length === 1 ? "despesa encontrada" : "despesas encontradas"}
+                                </p>
+                            </div>
+                        </div>
+
+            {despesasAgrupadas.length ? (
+            <div className="rounded-2xl border border-slate-200 bg-transparent">
+                <table className="block w-full">
+                    <thead className="hidden">
                         <tr>
                             <th className="px-4 py-3 text-left text-sm">
                                 Mês/Ano
@@ -929,7 +1060,7 @@ export default function DespesasPage() {
                         </tr>
                     </thead>
 
-                    <tbody>
+                    <tbody className="block space-y-3 p-3 sm:p-4">
                         {despesasAgrupadas.map(
                             ([mesAno, despesasMes]) => {
                                 const [ano, mes] =
@@ -953,16 +1084,16 @@ export default function DespesasPage() {
                                     <Fragment key={mesAno}>
                                         <tr
                                             key={`grupo-${mesAno}`}
-                                            className="bg-slate-100"
+                                            className="block rounded-xl border border-slate-300 bg-slate-200"
                                         >
                                             <td
                                                 colSpan={6}
-                                                className="px-4 py-3 font-bold text-slate-800"
+                                                className="block px-4 py-3 text-base font-bold capitalize text-slate-900"
                                             >
                                                 {nomeMes.toUpperCase()} {ano}
 
                                                 {filterType !== "month" && (
-                                                    <span className="ml-4 text-red-600">
+                                                    <span className="expense-month-total ml-4 font-semibold text-red-700">
                                                         (
                                                         {totalMes.toLocaleString("pt-BR", {
                                                             style: "currency",
@@ -1001,7 +1132,29 @@ export default function DespesasPage() {
                                             });
 
                                             return linhas;
-                                        }, []).map((linha) => {
+                                        }, []).sort((a, b) => {
+                                            const valorPagoA = a.type === "cartao"
+                                                ? a.itens.reduce((total: number, item: any) => total + Number(item.valorPago || 0), 0)
+                                                : Number(a.despesa.valorPago || 0);
+                                            const valorPagoB = b.type === "cartao"
+                                                ? b.itens.reduce((total: number, item: any) => total + Number(item.valorPago || 0), 0)
+                                                : Number(b.despesa.valorPago || 0);
+                                            const diferencaPago = valorPagoB - valorPagoA;
+
+                                            if (diferencaPago !== 0) return diferencaPago;
+
+                                            const getVencimento = (item: any) => {
+                                                const vencimentos = item.type === "cartao"
+                                                    ? item.itens.map((despesa: any) => despesa.dataVencimento)
+                                                    : [item.despesa.dataVencimento];
+                                                const datas = vencimentos
+                                                    .filter(Boolean)
+                                                    .map((data: string) => new Date(data).getTime());
+                                                return datas.length ? Math.max(...datas) : Number.POSITIVE_INFINITY;
+                                            };
+
+                                            return getVencimento(a) - getVencimento(b);
+                                        }).map((linha) => {
                                             if (linha.type === "cartao") {
                                                 const grupo = linha;
                                                 const isExpanded = !!expandedCartoes[`${mesAno}-${grupo.key}`];
@@ -1033,15 +1186,17 @@ export default function DespesasPage() {
 
                                                 return (
                                                     <Fragment key={`${mesAno}-${grupo.key}`}>
-                                                        <tr className={`credit-card-row border-t ${todosPagos ? "bg-green-50/80" : "bg-amber-50/70"}`}>
-                                                            <td className="px-4 py-3 text-slate-700">
+                                                        <tr className={`credit-card-row grid gap-3 rounded-2xl border p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-[minmax(110px,0.6fr)_minmax(150px,1.4fr)_minmax(125px,0.8fr)_minmax(125px,0.9fr)_minmax(115px,0.7fr)_220px] ${todosPagos ? "border-emerald-100 bg-emerald-50/70" : "border-amber-100 bg-amber-50/70"}`}>
+                                                            <td className="block rounded-xl border border-slate-200 bg-white p-3 font-medium text-slate-900">
+                                                                <span className="block text-[11px] font-bold uppercase tracking-wide text-slate-700">Competência</span>
                                                                 {(() => {
                                                                     const d = new Date(mesAno.split("-")[0] + "-" + mesAno.split("-")[1] + "-01");
                                                                     return `${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
                                                                 })()}
                                                             </td>
 
-                                                            <td className="px-4 py-3 text-left">
+                                                            <td className="block rounded-xl border border-slate-200 bg-white p-3 text-left">
+                                                                <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-700">Cartão</span>
                                                                 <div className="flex items-center gap-2">
                                                                     <button
                                                                         type="button"
@@ -1059,14 +1214,15 @@ export default function DespesasPage() {
                                                                 </div>
                                                             </td>
 
-                                                            <td className="px-4 py-3 font-semibold text-slate-800">
+                                                            <td className="block rounded-xl border border-slate-200 bg-white p-3 font-semibold text-slate-900">
+                                                                <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-700">Provisionado</span>
                                                                 <div>
                                                                     {totalFatura.toLocaleString("pt-BR", {
                                                                         style: "currency",
                                                                         currency: "BRL",
                                                                     })}
                                                                     {totalAntecipadoGrupo > 0 && (
-                                                                        <p className="mt-1 text-xs font-normal text-slate-500">
+                                                                        <p className="mt-1 text-xs font-semibold text-slate-700">
                                                                             Antecipado: {totalAntecipadoGrupo.toLocaleString("pt-BR", {
                                                                                 style: "currency",
                                                                                 currency: "BRL",
@@ -1076,7 +1232,8 @@ export default function DespesasPage() {
                                                                 </div>
                                                             </td>
 
-                                                            <td className="px-4 py-3">
+                                                            <td className="block rounded-xl border border-slate-200 bg-white p-3">
+                                                                <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-700">Pago</span>
                                                                 {totalPagoGrupo > 0 ? (
                                                                     <div className="flex items-center gap-2 text-green-600 font-semibold">
                                                                         <CheckCircle className="h-4 w-4" />
@@ -1102,45 +1259,48 @@ export default function DespesasPage() {
                                                             </td>
 
                                                             <td
-                                                                className={`px-4 py-3 font-medium ${ultimaDataVencimento &&
+                                                                className={`block rounded-xl border border-slate-200 bg-white p-3 font-semibold ${ultimaDataVencimento &&
                                                                     new Date(ultimaDataVencimento) < new Date() &&
                                                                     totalPagoGrupo <= 0
                                                                     ? "text-red-600"
-                                                                    : "text-slate-700"
+                                                                    : "text-slate-900"
                                                                     }`}
                                                             >
+                                                                <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-700">Vencimento</span>
                                                                 {ultimaDataVencimento
                                                                     ? new Date(ultimaDataVencimento).toLocaleDateString("pt-BR")
                                                                     : "-"}
                                                             </td>
 
-                                                            <td className="px-4 py-3 text-center">
-                                                                <div className="flex items-center justify-center gap-2">
+                                                            <td className="block min-w-0 self-center text-center">
+                                                                <div className="flex w-full flex-col items-stretch gap-2">
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => abrirPagamentoAntecipado(grupo.itens, mesAno, grupo.nome)}
-                                                                        className="rounded-lg border border-blue-200 bg-white px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50"
+                                                                        title="Antecipar pagamento"
+                                                                        className="w-full rounded-lg border border-blue-200 bg-white px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50"
                                                                     >
-                                                                        Antecipar Pagamento 
+                                                                        Antecipar Pgto
                                                                     </button>
                                                                     {!todosPagos && (
                                                                         <button
                                                                             type="button"
+                                                                            title="Registrar pagamento"
                                                                             onClick={() => confirmarPagamentoFatura(
                                                                                 grupo.itens,
                                                                                 grupo.nome,
                                                                                 totalPendenteGrupo
                                                                             )}
-                                                                            className="rounded-lg bg-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-green-700"
+                                                                            className="w-full rounded-lg bg-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-green-700"
                                                                         >
-                                                                            Registrar Pagamento
+                                                                            Registrar Pgto
                                                                         </button>
                                                                     )}
 
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => toggleCartao(`${mesAno}-${grupo.key}`)}
-                                                                        className={`rounded-lg border px-2 py-1 text-xs font-medium ${todosPagos
+                                                                        className={`w-full rounded-lg border px-2 py-1 text-xs font-medium ${todosPagos
                                                                             ? "border-green-200 bg-white text-green-700 hover:bg-green-50"
                                                                             : "border-amber-200 bg-white text-amber-700 hover:bg-amber-50"}`}
                                                                     >
@@ -1151,12 +1311,12 @@ export default function DespesasPage() {
                                                         </tr>
 
                                                         {isExpanded && (
-                                                            <tr>
-                                                                <td colSpan={6} className="bg-slate-50 px-4 py-3">
-                                                                    <div className="rounded-xl border border-slate-200 bg-white p-3">
+                                                            <tr className="block">
+                                                                <td colSpan={6} className="block rounded-2xl border border-slate-300 bg-slate-100 p-3">
+                                                                    <div className="rounded-xl border border-slate-300 bg-white p-3">
                                                                         <div className="mb-3 flex items-center justify-between">
                                                                             <div className="flex items-center gap-2">
-                                                                                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                                                                <p className="text-sm font-bold uppercase tracking-wide text-slate-800">
                                                                                     Lançamentos de {grupo.nome}
                                                                                 </p>
                                                                                 {!todosPagos && (
@@ -1166,7 +1326,7 @@ export default function DespesasPage() {
                                                                                     </span>
                                                                                 )}
                                                                             </div>
-                                                                            <span className="text-sm font-medium text-slate-700">
+                                                                            <span className="text-sm font-semibold text-slate-800">
                                                                                 {grupo.itens.length} itens
                                                                             </span>
                                                                         </div>
@@ -1175,14 +1335,14 @@ export default function DespesasPage() {
                                                                             {grupo.itens.map((item: any) => (
                                                                                 <div
                                                                                     key={`${item.origemId}-${item.dataProjecao}`}
-                                                                                    className="flex flex-col gap-2 rounded-lg border border-slate-200 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
+                                                                                    className="flex flex-col gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 shadow-sm sm:flex-row sm:items-center sm:justify-between"
                                                                                 >
                                                                                     <div>
-                                                                                        <p className="font-medium text-slate-800">
+                                                                                        <p className="font-semibold text-slate-900">
                                                                                             {getCategoriaDespesaLabel(item.categoria, item.subcategoria || "")}
                                                                                         </p>
                                                                                         <div className="flex items-center gap-2">
-                                                                                            <p className="text-xs text-slate-500">
+                                                                                            <p className="text-xs font-medium text-slate-700">
                                                                                                 {item.dataVencimento
                                                                                                     ? new Date(item.dataVencimento).toLocaleDateString("pt-BR")
                                                                                                     : "Sem vencimento"}
@@ -1204,7 +1364,7 @@ export default function DespesasPage() {
                                                                                     </div>
 
                                                                                     <div className="flex items-center gap-3">
-                                                                                        <span className="font-semibold text-slate-800">
+                                                                                        <span className="font-semibold text-slate-900">
                                                                                             {Number(item.valor).toLocaleString("pt-BR", {
                                                                                                 style: "currency",
                                                                                                 currency: "BRL",
@@ -1244,9 +1404,10 @@ export default function DespesasPage() {
                                             return (
                                                 <tr
                                                     key={`${despesa.origemId}-${despesa.dataProjecao}`}
-                                                    className="border-t"
+                                                    className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-red-100 hover:shadow-md sm:grid-cols-2 xl:grid-cols-[minmax(110px,0.6fr)_minmax(150px,1.4fr)_minmax(125px,0.8fr)_minmax(125px,0.9fr)_minmax(115px,0.7fr)_220px]"
                                                 >
-                                                    <td className="px-4 py-3">
+                                                    <td className="block rounded-xl bg-slate-50/80 p-3">
+                                                        <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Competência</span>
                                                         {(() => {
                                                             const d = new Date(
                                                                 despesa.dataProjecao ||
@@ -1259,14 +1420,19 @@ export default function DespesasPage() {
                                                         })()}
                                                     </td>
 
-                                                    <td className="px-4 py-3">
-
-                                                        {getCategoriaDespesaLabel(despesa.categoria, despesa.subcategoria || "")}
+                                                    <td className="block min-w-0 p-3">
+                                                        <p className="font-semibold text-slate-900">
+                                                            {getCategoriaDespesaLabel(despesa.categoria, despesa.subcategoria || "")}
+                                                        </p>
+                                                        <p className="mt-0.5 truncate text-sm text-slate-500">
+                                                            {despesa.observacao || "Sem descrição"}
+                                                        </p>
 
                                                     </td>
 
                                                     {/* VALOR PROVISIONADO */}
-                                                    <td className="px-4 py-3 600">
+                                                    <td className="block rounded-xl bg-slate-50/80 p-3">
+                                                        <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Provisionado</span>
                                                         {Number(
                                                             despesa.valor
                                                         ).toLocaleString(
@@ -1279,7 +1445,8 @@ export default function DespesasPage() {
                                                     </td>
 
                                                     {/* VALOR PAGO */}
-                                                    <td className="px-4 py-3">
+                                                    <td className="block p-3">
+                                                        <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Pago</span>
                                                         {(() => {
                                                             const valorPago = Number(despesa.valorPago || 0);
 
@@ -1325,13 +1492,14 @@ export default function DespesasPage() {
 
                                                     {/* VENCIMENTO */}
                                                     <td
-                                                        className={`px-4 py-3 font-medium ${despesa.dataVencimento &&
+                                                        className={`block rounded-xl bg-slate-50/80 p-3 font-medium ${despesa.dataVencimento &&
                                                             new Date(despesa.dataVencimento) < new Date() &&
                                                             (!despesa.valorPago || despesa.valorPago <= 0)
                                                             ? "text-red-600"
                                                             : "text-slate-700"
                                                             }`}
                                                     >
+                                                        <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Vencimento</span>
                                                         {despesa.dataVencimento
                                                             ? new Date(
                                                                 despesa.dataVencimento
@@ -1339,20 +1507,25 @@ export default function DespesasPage() {
                                                             : "-"}
                                                     </td>
 
-                                                    <td className="px-4 py-3 text-center">
-                                                        <div className="flex items-center justify-center gap-3">
+                                                    <td className="block self-center p-2 text-center">
+                                                        <div className="flex items-center justify-start gap-2 xl:justify-end">
                                                             <Link
                                                                 href={`/financeiro/despesas-previstas/${despesa.origemId}`}
-                                                                className="cursor-pointer"
+                                                                aria-label={`Editar despesa ${getCategoriaDespesaLabel(despesa.categoria, despesa.subcategoria || "")}`}
+                                                                title="Editar despesa"
+                                                                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
                                                             >
-                                                                <Edit className="h-4 w-4 text-slate-600 transition hover:scale-110 hover:text-blue-600" />
+                                                                <Edit className="h-4 w-4" />
                                                             </Link>
 
                                                             <button
+                                                                type="button"
                                                                 onClick={() => excluirDespesa(despesa.origemId)}
-                                                                className="cursor-pointer"
+                                                                aria-label={`Excluir despesa ${getCategoriaDespesaLabel(despesa.categoria, despesa.subcategoria || "")}`}
+                                                                title="Excluir despesa"
+                                                                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                                                             >
-                                                                <Trash2 className="h-4 w-4 text-red-600 transition hover:scale-110 hover:text-red-700" />
+                                                                <Trash2 className="h-4 w-4" />
                                                             </button>
                                                         </div>
                                                     </td>
@@ -1366,6 +1539,24 @@ export default function DespesasPage() {
                     </tbody>
                 </table>
             </div>
+            ) : (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center shadow-sm">
+                    <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+                        <TrendingDown size={22} />
+                    </span>
+                    <h3 className="mt-4 font-semibold text-slate-900">Nenhuma despesa neste período</h3>
+                    <p className="mt-1 text-sm text-slate-500">Escolha outro período ou cadastre uma nova despesa prevista.</p>
+                    <Link
+                        href="/financeiro/despesas-previstas/novo"
+                        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
+                    >
+                        <Plus size={16} /> Nova despesa
+                    </Link>
+                </div>
+            )}
+                    </section>
+                </div>
+            </main>
 
             {antecipacaoSelecionada && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">

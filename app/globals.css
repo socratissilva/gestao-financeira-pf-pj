@@ -203,6 +203,10 @@ html[data-theme="dark"] :is(.text-gray-500, .text-slate-500, .text-slate-400) {
   color: #94a3b8;
 }
 
+html[data-theme="dark"] .expense-month-total {
+  color: #fca5a5;
+}
+
 html[data-theme="dark"] :is(
   .border-gray-50, .border-gray-100, .border-gray-200, .border-gray-300,
   .border-slate-100, .border-slate-200, .border-slate-300
