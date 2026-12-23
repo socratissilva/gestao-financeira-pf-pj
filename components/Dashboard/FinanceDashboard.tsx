@@ -40,7 +40,6 @@ type MonthlyRecord = {
   mes: string;
   receitaPrevista: number;
   receitaRecebida: number;
-  receitaRealizada: number;
   despesaPrevista: number;
   despesaPaga: number;
 };
