@@ -97,6 +97,7 @@ interface ModuleDashboardData {
   uber: UberDashboardData;
   investments: InvestmentDashboardData;
   expenses: PlannedExpense[];
+  emergencyReserveBalance: number | null;
 }
 
 interface DashboardCalendarEvent {
@@ -229,15 +230,17 @@ export default function FinanceDashboard({
       setModuleLoading(true);
       setModuleError("");
       try {
-        const [uberResponse, investmentResponse, expenseResponse] = await Promise.all([
+        const [uberResponse, investmentResponse, expenseResponse, reserveResponse] = await Promise.all([
           fetch("/api/uber/dashboard", { cache: "no-store" }),
           fetch("/api/investimentos/carteira", { cache: "no-store" }),
           fetch("/api/financeiro/despesas-previstas", { cache: "no-store" }),
+          fetch("/api/investimentos/reserva-emergencia", { cache: "no-store" }),
         ]);
-        const [uberResult, investmentResult, expenseResult] = await Promise.all([
+        const [uberResult, investmentResult, expenseResult, reserveResult] = await Promise.all([
           uberResponse.json(),
           investmentResponse.json(),
           expenseResponse.json(),
+          reserveResponse.json(),
         ]);
 
         if (!uberResponse.ok || !uberResult.success) {
@@ -251,10 +254,17 @@ export default function FinanceDashboard({
         }
 
         if (active) {
+          const emergencyReserveBalance = reserveResponse.ok && reserveResult.success
+            ? (reserveResult.contas as Array<{ saldo: number }>).reduce(
+                (total, account) => total + Number(account.saldo || 0),
+                0,
+              )
+            : null;
           setModuleData({
             uber: uberResult,
             investments: investmentResult,
             expenses: expenseResult.despesas_previstas,
+            emergencyReserveBalance,
           });
         }
       } catch (loadError) {
@@ -905,47 +915,28 @@ export default function FinanceDashboard({
                 </div>
               ) : moduleData && investmentSummary ? (
                 <>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
-                    <ModuleMetricCard
-                      title="Ganhos Uber no mês"
-                      value={money(selectedUberMonth?.ganhos ?? 0)}
-                      detail={`${selectedMonthData ? periodLabel : formatMonth(selectedMonth)} · bruto`}
-                      icon={<CarFront size={19} />}
-                      tone="green"
-                    />
-                    <ModuleMetricCard
-                      title="Resultado Uber no mês"
-                      value={money(
-                        (selectedUberMonth?.ganhos ?? 0) -
-                        (selectedUberMonth?.combustivel ?? 0) -
-                        (selectedUberMonth?.manutencao ?? 0),
-                      )}
-                      detail={`Combustível ${money(selectedUberMonth?.combustivel ?? 0)} · manutenção ${money(selectedUberMonth?.manutencao ?? 0)}`}
-                      icon={<TrendingDown size={19} />}
-                      tone="orange"
-                    />
-                    <ModuleMetricCard
-                      title={investmentSummary.valuationComplete ? "Valor atual investido" : "Capital investido"}
-                      value={money(investmentSummary.valorAtualBRL ?? investmentSummary.totalInvestidoBRL)}
-                      detail={investmentSummary.valuationComplete
-                        ? "Valor de mercado da carteira"
-                        : "Cotações incompletas; exibindo capital aplicado"}
-                      icon={<PiggyBank size={19} />}
-                      tone="violet"
-                    />
-                    <ModuleMetricCard
-                      title="Ativos na carteira"
-                      value={investmentSummary.quantidadeAtivos.toLocaleString("pt-BR")}
-                      detail={investmentSummary.rentabilidadePercentual === null
-                        ? "Rentabilidade ainda indisponível"
-                        : `Rentabilidade ${investmentSummary.rentabilidadePercentual.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`}
-                      icon={<ChartPie size={19} />}
-                      tone="blue"
-                    />
-                  </div>
-
                   <div className="grid grid-cols-1 gap-5 2xl:grid-cols-2">
                     <article className={`min-w-0 rounded-2xl border p-4 shadow-sm sm:p-5 ${panelClass}`}>
+                      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <ModuleMetricCard
+                          title="Ganhos Uber no mês"
+                          value={money(selectedUberMonth?.ganhos ?? 0)}
+                          detail={`${selectedMonthData ? periodLabel : formatMonth(selectedMonth)} · bruto`}
+                          icon={<CarFront size={17} />}
+                          tone="green"
+                        />
+                        <ModuleMetricCard
+                          title="Resultado Uber no mês"
+                          value={money(
+                            (selectedUberMonth?.ganhos ?? 0) -
+                            (selectedUberMonth?.combustivel ?? 0) -
+                            (selectedUberMonth?.manutencao ?? 0),
+                          )}
+                          detail={`Combustível ${money(selectedUberMonth?.combustivel ?? 0)} · manutenção ${money(selectedUberMonth?.manutencao ?? 0)}`}
+                          icon={<TrendingDown size={17} />}
+                          tone="orange"
+                        />
+                      </div>
                       <PanelHeading title="Atividade Uber" subtitle={`Ganhos e custos mensais · ${selectedYear}`} dark={dark} />
                       <ResponsiveContainer width="100%" height={260}>
                         <BarChart data={uberMonthlyData} margin={{ top: 12, right: 4, left: -18, bottom: 0 }}>
@@ -967,7 +958,38 @@ export default function FinanceDashboard({
                     </article>
 
                     <article className={`min-w-0 rounded-2xl border p-4 shadow-sm sm:p-5 ${panelClass}`}>
-                      <PanelHeading title="Distribuição dos investimentos" subtitle="Valor atual por classe de ativo" dark={dark} />
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <ModuleMetricCard
+                          title={investmentSummary.valuationComplete ? "Valor atual investido" : "Capital investido"}
+                          value={money(investmentSummary.valorAtualBRL ?? investmentSummary.totalInvestidoBRL)}
+                          detail={investmentSummary.valuationComplete
+                            ? "Valor de mercado da carteira"
+                            : "Cotações incompletas; exibindo capital aplicado"}
+                          icon={<PiggyBank size={17} />}
+                          tone="violet"
+                        />
+                        <ModuleMetricCard
+                          title="Ativos na carteira"
+                          value={investmentSummary.quantidadeAtivos.toLocaleString("pt-BR")}
+                          detail={investmentSummary.rentabilidadePercentual === null
+                            ? "Rentabilidade ainda indisponível"
+                            : `Rentabilidade ${investmentSummary.rentabilidadePercentual.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`}
+                          icon={<ChartPie size={17} />}
+                          tone="blue"
+                        />
+                        <ModuleMetricCard
+                          title="Reserva de emergência"
+                          value={moduleData.emergencyReserveBalance === null
+                            ? "Indisponível"
+                            : money(moduleData.emergencyReserveBalance)}
+                          detail="Saldo total nas instituições"
+                          icon={<PiggyBank size={17} />}
+                          tone="emerald"
+                        />
+                      </div>
+                      <div className="mt-5">
+                        <PanelHeading title="Distribuição dos investimentos" subtitle="Valor atual por classe de ativo" dark={dark} />
+                      </div>
                       {investmentClasses.length ? (
                         <ResponsiveContainer width="100%" height={260}>
                           <PieChart>
@@ -1027,13 +1049,14 @@ function ModuleMetricCard({
   value: string;
   detail: string;
   icon: React.ReactNode;
-  tone: "green" | "orange" | "violet" | "blue";
+  tone: "green" | "orange" | "violet" | "blue" | "emerald";
 }) {
   const toneClass = {
     green: "from-emerald-500 to-teal-600 shadow-emerald-900/10",
     orange: "from-orange-500 to-rose-500 shadow-orange-900/10",
     violet: "from-violet-600 to-fuchsia-600 shadow-violet-900/10",
     blue: "from-blue-500 to-cyan-600 shadow-blue-900/10",
+    emerald: "from-emerald-600 to-teal-500 shadow-emerald-900/10",
   }[tone];
 
   return (
