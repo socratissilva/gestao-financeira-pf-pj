@@ -79,6 +79,7 @@ export default function DespesasPage() {
 
     const [selectedMonth, setSelectedMonth] = useState(mesAtual);
     const [selectedYear, setSelectedYear] = useState(anoAtual);
+    const [requestedMonth, setRequestedMonth] = useState<string | null>(null);
 
     const [startMonth, setStartMonth] = useState(`${anoAtual}-${mesAtual.split("-")[0]}`);
     const [endMonth, setEndMonth] = useState(`${anoAtual}-${mesAtual.split("-")[0]}`);
@@ -94,6 +95,21 @@ export default function DespesasPage() {
             data: new Date(d.getUTCFullYear(), d.getUTCMonth(), 1),
         };
     }
+
+    useEffect(() => {
+        const competence = new URLSearchParams(window.location.search).get("mes");
+        const match = competence?.match(/^(\d{4})-(\d{2})$/);
+        if (!match) return;
+
+        const monthNumber = Number(match[2]);
+        if (monthNumber < 1 || monthNumber > 12) return;
+
+        const monthKey = `${match[2]}-${match[1]}`;
+        setRequestedMonth(monthKey);
+        setSelectedMonth(monthKey);
+        setSelectedYear(match[1]);
+        setFilterType("month");
+    }, []);
 
     useEffect(() => {
         carregarDespesas();
@@ -226,6 +242,16 @@ export default function DespesasPage() {
     useEffect(() => {
         if (!mesesDisponiveis.length) return;
 
+        if (requestedMonth) {
+            if (mesesDisponiveis.includes(requestedMonth)) {
+                setSelectedMonth(requestedMonth);
+                setSelectedYear(requestedMonth.split("-")[1]);
+                setFilterType("month");
+                return;
+            }
+            setRequestedMonth(null);
+        }
+
         const hoje = new Date();
         const mesAtualStr = `${String(hoje.getMonth() + 1).padStart(2, "0")}-${hoje.getFullYear()}`;
 
@@ -250,10 +276,15 @@ export default function DespesasPage() {
         });
 
         setSelectedMonth(ordenadoPorProximidade[0]);
-    }, [mesesDisponiveis]);
+    }, [mesesDisponiveis, requestedMonth]);
 
     useEffect(() => {
         if (!anosDisponiveis.length) return;
+
+        if (requestedMonth && mesesDisponiveis.includes(requestedMonth)) {
+            setSelectedYear(requestedMonth.split("-")[1]);
+            return;
+        }
 
         const anoAtual = new Date().getFullYear().toString();
 
@@ -271,7 +302,7 @@ export default function DespesasPage() {
         });
 
         setSelectedYear(ordenadoPorProximidade[0]);
-    }, [anosDisponiveis]);
+    }, [anosDisponiveis, mesesDisponiveis, requestedMonth]);
 
     const despesasFiltradas = useMemo(() => {
         return despesasExpandidas.filter((despesa) => {

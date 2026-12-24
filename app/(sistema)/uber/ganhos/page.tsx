@@ -1,8 +1,6 @@
 // app/(sistema)/uber/ganhos/page.tsx
 "use client";
 
-import PageHeader from "@/components/PageHeader/PageHeader";
-
 import {
     TrendingUp,
     Calendar,
@@ -18,6 +16,7 @@ import Link from "next/link";
 
 import { Key, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import UberDashboardLayout from "@/components/Dashboard/UberDashboardLayout";
 
 interface Ganho {
     _id: string;
@@ -298,168 +297,30 @@ export default function GanhosUber() {
     }, [anosDisponiveis]);
 
     return (
-        <div className="space-y-6">
-            {/* Header */}
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <PageHeader
-                    title="Ganhos Uber"
-                    description="Acompanhe seus ganhos e desempenho operacional"
-                />
-
+        <UberDashboardLayout
+            title="Ganhos"
+            description="Acompanhe seus ganhos e desempenho operacional"
+            filterType={filterType}
+            selectedMonth={selectedMonth}
+            selectedYear={selectedYear}
+            yearsAvailable={anosDisponiveis}
+            startDate={startDate}
+            endDate={endDate}
+            onFilterTypeChange={setFilterType}
+            onMonthChange={setSelectedMonth}
+            onYearChange={setSelectedYear}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+            actions={
                 <button
-                    onClick={() =>
-                        router.push(
-                            "/uber/ganhos/novo"
-                        )
-                    }
+                    onClick={() => router.push("/uber/ganhos/novo")}
                     className="flex items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700"
                 >
                     <Plus className="h-5 w-5" />
                     Adicionar Ganho
                 </button>
-            </div>
-
-            {/* Filtros */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                    <div className="flex flex-wrap items-center gap-5">
-                        <label className="flex items-center gap-2">
-                            <input
-                                type="radio"
-                                name="filterType"
-                                value="month"
-                                checked={
-                                    filterType ===
-                                    "month"
-                                }
-                                onChange={() =>
-                                    setFilterType(
-                                        "month"
-                                    )
-                                }
-                                className="h-4 w-4 cursor-pointer"
-                            />
-
-                            <span className="text-sm font-medium text-slate-700">
-                                Por Mês
-                            </span>
-                        </label>
-
-                        <label className="flex items-center gap-2">
-                            <input
-                                type="radio"
-                                name="filterType"
-                                value="year"
-                                checked={
-                                    filterType ===
-                                    "year"
-                                }
-                                onChange={() =>
-                                    setFilterType(
-                                        "year"
-                                    )
-                                }
-                                className="h-4 w-4 cursor-pointer"
-                            />
-
-                            <span className="text-sm font-medium text-slate-700">
-                                Por Ano
-                            </span>
-                        </label>
-
-                        <label className="flex items-center gap-2">
-                            <input
-                                type="radio"
-                                name="filterType"
-                                value="day"
-                                checked={
-                                    filterType ===
-                                    "day"
-                                }
-                                onChange={() =>
-                                    setFilterType(
-                                        "day"
-                                    )
-                                }
-                                className="h-4 w-4 cursor-pointer"
-                            />
-
-                            <span className="text-sm font-medium text-slate-700">
-                                Por Período
-                            </span>
-                        </label>
-                    </div>
-
-                    {filterType === "month" ? (
-                        <select
-                            value={selectedMonth}
-                            onChange={(e) =>
-                                setSelectedMonth(e.target.value)
-                            }
-                            className="rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-900 focus:border-green-500 focus:outline-none"
-                        >
-                            {mesesDisponiveis.map((mes) => {
-                                const [numeroMes, ano] = mes.split("-");
-
-                                const nomeMes = new Date(
-                                    Number(ano),
-                                    Number(numeroMes) - 1
-                                ).toLocaleDateString("pt-BR", {
-                                    month: "long",
-                                });
-
-                                return (
-                                    <option
-                                        key={mes}
-                                        value={mes}
-                                    >
-                                        {nomeMes.charAt(0).toUpperCase() +
-                                            nomeMes.slice(1)}{" "}
-                                        {ano}
-                                    </option>
-                                );
-                            })}
-                        </select>
-                    ) : filterType === "year" ? (
-                        <select
-                            value={selectedYear}
-                            onChange={(e) =>
-                                setSelectedYear(e.target.value)
-                            }
-                            className="rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-900 focus:border-green-500 focus:outline-none"
-                        >
-                            {anosDisponiveis.map((ano) => (
-                                <option
-                                    key={ano}
-                                    value={ano}
-                                >
-                                    {ano}
-                                </option>
-                            ))}
-                        </select>
-                    ) : (
-                        <div className="flex flex-col gap-3 sm:flex-row">
-                            <input
-                                type="date"
-                                value={startDate}
-                                onChange={(e) =>
-                                    setStartDate(e.target.value)
-                                }
-                                className="rounded-xl border border-slate-300 px-4 py-2 text-sm"
-                            />
-
-                            <input
-                                type="date"
-                                value={endDate}
-                                onChange={(e) =>
-                                    setEndDate(e.target.value)
-                                }
-                                className="rounded-xl border border-slate-300 px-4 py-2 text-sm"
-                            />
-                        </div>
-                    )}
-                </div>
-            </div>
+            }
+        >
 
             {/* Loading */}
             {loading ? (
@@ -711,6 +572,6 @@ export default function GanhosUber() {
                     </div>
                 </>
             )}
-        </div>
+        </UberDashboardLayout>
     );
 }

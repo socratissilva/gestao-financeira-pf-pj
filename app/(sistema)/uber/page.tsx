@@ -1,8 +1,11 @@
 //app/(sistema)/uber/page.tsx
 "use client";
-import PageHeader from "@/components/PageHeader/PageHeader";
+import Link from "next/link";
 
 import {
+    CalendarDays,
+    ChartPie,
+    Filter,
     TrendingUp,
     Fuel,
     Wallet,
@@ -42,6 +45,21 @@ interface Combustivel {
     tipoVeiculo?: "Carro" | "Moto";
 }
 
+const NOMES_MESES = [
+    "Janeiro",
+    "Fevereiro",
+    "Março",
+    "Abril",
+    "Maio",
+    "Junho",
+    "Julho",
+    "Agosto",
+    "Setembro",
+    "Outubro",
+    "Novembro",
+    "Dezembro",
+];
+
 export default function UberOverview() {
     const [filterType, setFilterType] =
         useState<"day" | "month" | "year">("month");
@@ -51,6 +69,8 @@ export default function UberOverview() {
         useState<"Todos" | "Carro" | "Moto">("Todos");
 
     const hoje = new Date();
+    const anoAtual = String(hoje.getFullYear());
+    const mesAtual = `${String(hoje.getMonth() + 1).padStart(2, "0")}-${anoAtual}`;
 
     const formatDateInput = (date: Date) => {
         const year = date.getFullYear();
@@ -70,7 +90,7 @@ export default function UberOverview() {
         return new Date(y, m - 1, d);
     };
 
-    const [selectedMonth, setSelectedMonth] = useState("");
+    const [selectedMonth, setSelectedMonth] = useState(mesAtual);
 
     const [startDate, setStartDate] = useState(() => {
         const hoje = new Date();
@@ -542,7 +562,7 @@ export default function UberOverview() {
     useEffect(() => {
         if (
             anosDisponiveis.length > 0 &&
-            !selectedYear
+            !anosDisponiveis.includes(selectedYear)
         ) {
             setSelectedYear(
                 anosDisponiveis[0]
@@ -550,175 +570,295 @@ export default function UberOverview() {
         }
     }, [anosDisponiveis, selectedYear]);
 
+    function selecionarAno(ano: string) {
+        setSelectedYear(ano);
+
+        if (filterType !== "month") return;
+
+        const [mes] = selectedMonth.split("-");
+        const mesAnoAtual = `${mes}-${ano}`;
+        const mesesDoAno = mesesDisponiveis.filter((item) => item.endsWith(`-${ano}`));
+
+        setSelectedMonth(
+            mesesDoAno.includes(mesAnoAtual)
+                ? mesAnoAtual
+                : mesesDoAno[0] ?? `${String(hoje.getMonth() + 1).padStart(2, "0")}-${ano}`
+        );
+    }
+
+    function selecionarTipoFiltro(tipo: "day" | "month" | "year") {
+        setFilterType(tipo);
+        if (tipo === "month") {
+            const [month, year] = selectedMonth.split("-");
+            if (year !== selectedYear) {
+                const mesAnoPreferido = `${month}-${selectedYear}`;
+                const mesesDoAno = mesesDisponiveis.filter((item) => item.endsWith(`-${selectedYear}`));
+                setSelectedMonth(
+                    mesesDoAno.includes(mesAnoPreferido)
+                        ? mesAnoPreferido
+                        : mesesDoAno[0] ?? `${String(hoje.getMonth() + 1).padStart(2, "0")}-${selectedYear}`
+                );
+            }
+        }
+        if (tipo === "day") {
+            setStartDate(formatDateInput(new Date(hoje.getFullYear(), hoje.getMonth(), 1)));
+            setEndDate(formatDateInput(new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0)));
+        }
+    }
+
+    const periodoLabel = filterType === "month"
+        ? (() => {
+            const [month, year] = selectedMonth.split("-").map(Number);
+            return new Date(year, month - 1).toLocaleDateString("pt-BR", {
+                month: "long",
+                year: "numeric",
+            });
+        })()
+        : filterType === "year"
+            ? selectedYear
+            : `${parseDate(startDate).toLocaleDateString("pt-BR")} a ${parseDate(endDate).toLocaleDateString("pt-BR")}`;
+
+    const anosFiltro = anosDisponiveis.length ? anosDisponiveis : [anoAtual];
+
     return (
-        <div className="space-y-6">
-            <PageHeader
-                title="Uber"
-                description="Acompanhe seu desempenho financeiro e operacional"
-            />
+        <div className="-m-6 flex min-h-screen bg-slate-100 text-slate-900">
+            <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto bg-slate-900 px-4 py-6 text-white lg:flex">
+                <Link href="/uber" className="mb-8 flex items-center gap-3 px-1">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300">
+                        <ChartPie size={22} />
+                    </span>
+                    <span className="text-sm font-bold leading-tight">
+                        Uber
+                        <span className="block text-slate-400">Visão Geral</span>
+                    </span>
+                </Link>
 
-            {/* Filtros */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-6">
-
-                    {/* ESQUERDA */}
-                    <div className="flex items-center gap-4">
-                        <label className="flex items-center gap-2">
-                            <input
-                                type="radio"
-                                name="filterType"
-                                checked={filterType === "month"}
-                                onChange={() => setFilterType("month")}
-                            />
-                            <span className="text-sm font-medium text-slate-700">
-                                Por Mês
-                            </span>
-                        </label>
-
-                        <label className="flex items-center gap-2">
-                            <input
-                                type="radio"
-                                name="filterType"
-                                checked={filterType === "year"}
-                                onChange={() => setFilterType("year")}
-                            />
-                            <span className="text-sm font-medium text-slate-700">
-                                Por Ano
-                            </span>
-                        </label>
-
-                        <label className="flex items-center gap-2">
-                            <input
-                                type="radio"
-                                name="filterType"
-                                checked={filterType === "day"}
-                                onChange={() => setFilterType("day")}
-                            />
-                            <span className="text-sm font-medium text-slate-700">
-                                Por Período
-                            </span>
-                        </label>
+                <div className="mb-6 rounded-xl border border-white/10 bg-white/5 p-3">
+                    <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        <Filter size={14} /> Período
                     </div>
-
-                    {/* DIREITA */}
-                    <div>
-                        {filterType === "month" && (
-                            <select
-                                value={selectedMonth}
-                                onChange={(e) =>
-                                    setSelectedMonth(e.target.value)
-                                }
-                                className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+                    <div className="grid grid-cols-3 gap-1 rounded-lg bg-black/20 p-1">
+                        {(["month", "year", "day"] as const).map((type) => (
+                            <button
+                                key={type}
+                                type="button"
+                                onClick={() => selecionarTipoFiltro(type)}
+                                aria-pressed={filterType === type}
+                                className={`rounded-md px-2 py-1.5 text-xs font-medium transition ${
+                                    filterType === type
+                                        ? "bg-indigo-600 text-white shadow-sm"
+                                        : "text-slate-400 hover:text-white"
+                                }`}
                             >
-                                {mesesDisponiveis.map((mes) => {
-                                    const [numeroMes, ano] = mes.split("-");
+                                {type === "month" ? "Mês" : type === "year" ? "Ano" : "Período"}
+                            </button>
+                        ))}
+                    </div>
+                </div>
 
-                                    const nomeMes = new Date(
-                                        Number(ano),
-                                        Number(numeroMes) - 1
-                                    ).toLocaleDateString("pt-BR", {
-                                        month: "long",
-                                    });
-
-                                    return (
-                                        <option
-                                            key={mes}
-                                            value={mes}
-                                        >
-                                            {nomeMes.charAt(0).toUpperCase() +
-                                                nomeMes.slice(1)}{" "}
-                                            {ano}
-                                        </option>
-                                    );
-                                })}
-                            </select>
-                        )}
-
-                        {filterType === "year" && (
-                            <select
-                                value={selectedYear}
-                                onChange={(e) =>
-                                    setSelectedYear(e.target.value)
-                                }
-                                className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
-                            >
-                                {anosDisponiveis.map((ano) => (
-                                    <option
+                {filterType !== "day" && (
+                    <>
+                        <div className="mb-6">
+                            <div className="mb-2 flex items-center justify-between px-1">
+                                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Ano</p>
+                                <CalendarDays size={14} className="text-slate-500" />
+                            </div>
+                            <div className="flex max-h-36 flex-col gap-1 overflow-y-auto">
+                                {anosFiltro.map((ano) => (
+                                    <button
                                         key={ano}
-                                        value={ano}
+                                        type="button"
+                                        onClick={() => selecionarAno(ano)}
+                                        aria-pressed={selectedYear === ano}
+                                        className={`rounded-lg px-3 py-2 text-left text-sm transition ${
+                                            selectedYear === ano
+                                                ? "bg-indigo-600 font-semibold text-white"
+                                                : "text-slate-400 hover:bg-white/5 hover:text-white"
+                                        }`}
                                     >
                                         {ano}
-                                    </option>
+                                    </button>
                                 ))}
-                            </select>
-                        )}
+                            </div>
+                        </div>
 
-                        {filterType === "day" && (
-                            <div className="flex items-center gap-4">
-                                <input
-                                    type="date"
-                                    value={startDate}
-                                    onChange={(e) => setStartDate(e.target.value)}
-                                    className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
-                                />
-
-                                <input
-                                    type="date"
-                                    value={endDate}
-                                    onChange={(e) => setEndDate(e.target.value)}
-                                    className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
-                                />
+                        {filterType === "month" && (
+                            <div className="mb-4">
+                                <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                                    Mês de {selectedYear}
+                                </p>
+                                <div className="flex max-h-[42vh] flex-col gap-0.5 overflow-y-auto">
+                                    {NOMES_MESES.map((mes, index) => {
+                                        const chave = `${String(index + 1).padStart(2, "0")}-${selectedYear}`;
+                                        return (
+                                            <button
+                                                key={chave}
+                                                type="button"
+                                                onClick={() => setSelectedMonth(chave)}
+                                                aria-pressed={selectedMonth === chave}
+                                                className={`rounded-lg px-3 py-2 text-left text-sm capitalize transition ${
+                                                    selectedMonth === chave
+                                                        ? "bg-indigo-600 font-semibold text-white"
+                                                        : "text-slate-400 hover:bg-white/5 hover:text-white"
+                                                }`}
+                                            >
+                                                {mes}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
                         )}
+                    </>
+                )}
+
+                {filterType === "day" && (
+                    <div className="space-y-3">
+                        <label className="block text-xs font-medium text-slate-400">
+                            Início
+                            <input
+                                type="date"
+                                value={startDate}
+                                onChange={(event) => setStartDate(event.target.value)}
+                                className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
+                            />
+                        </label>
+                        <label className="block text-xs font-medium text-slate-400">
+                            Fim
+                            <input
+                                type="date"
+                                value={endDate}
+                                onChange={(event) => setEndDate(event.target.value)}
+                                className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
+                            />
+                        </label>
                     </div>
+                )}
 
+                <div className="mt-auto border-t border-white/10 pt-4">
+                    <p className="text-xs text-slate-500">Período selecionado</p>
+                    <p className="mt-1 font-semibold capitalize text-slate-200">{periodoLabel}</p>
                 </div>
+            </aside>
 
-                <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-slate-200 pt-4">
-                    <label className="flex items-center gap-3">
-                        <Fuel className="h-4 w-4 text-orange-600" />
-                        <span className="text-sm font-medium text-slate-700">
-                            Combustível
-                        </span>
-                        <select
-                            value={fuelFilter}
-                            onChange={(e) =>
-                                setFuelFilter(e.target.value as typeof fuelFilter)
-                            }
-                            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none"
-                        >
-                            <option value="Todos">Todos</option>
-                            <option value="Gasolina">Gasolina</option>
-                            <option value="Etanol">Etanol</option>
-                        </select>
-                    </label>
+            <main className="min-w-0 flex-1 p-4 sm:p-6 xl:p-7">
+                <div className="mx-auto max-w-[1500px] space-y-5">
+                    <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <p className="text-xs font-bold uppercase tracking-[0.16em] text-indigo-600">Visão geral</p>
+                            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Uber</h1>
+                            <p className="mt-1 text-sm capitalize text-slate-500">
+                                Desempenho financeiro e operacional em {periodoLabel}.
+                            </p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                            <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm">
+                                <Fuel className="h-4 w-4 shrink-0 text-orange-600" />
+                                <span className="sr-only">Combustível</span>
+                                <select
+                                    aria-label="Filtrar por combustível"
+                                    value={fuelFilter}
+                                    onChange={(event) => setFuelFilter(event.target.value as typeof fuelFilter)}
+                                    className="min-w-0 bg-transparent outline-none"
+                                >
+                                    <option value="Todos">Todos</option>
+                                    <option value="Gasolina">Gasolina</option>
+                                    <option value="Etanol">Etanol</option>
+                                </select>
+                            </label>
+                            <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm">
+                                <Car className="h-4 w-4 shrink-0 text-blue-600" />
+                                <span className="sr-only">Veículo</span>
+                                <select
+                                    aria-label="Filtrar por veículo"
+                                    value={vehicleFilter}
+                                    onChange={(event) => setVehicleFilter(event.target.value as typeof vehicleFilter)}
+                                    className="min-w-0 bg-transparent outline-none"
+                                >
+                                    <option value="Todos">Todos</option>
+                                    <option value="Carro">Carro</option>
+                                    <option value="Moto">Moto</option>
+                                </select>
+                            </label>
+                        </div>
+                    </header>
 
-                    <label className="flex items-center gap-3">
-                        <Car className="h-4 w-4 text-blue-600" />
-                        <span className="text-sm font-medium text-slate-700">
-                            Veículo
-                        </span>
-                        <select
-                            value={vehicleFilter}
-                            onChange={(e) =>
-                                setVehicleFilter(e.target.value as typeof vehicleFilter)
-                            }
-                            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
-                        >
-                            <option value="Todos">Todos</option>
-                            <option value="Carro">Carro</option>
-                            <option value="Moto">Moto</option>
-                        </select>
-                    </label>
-                </div>
-            </div>
+                    <section className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:hidden">
+                        <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-slate-600">Visualizar</span>
+                            <select
+                                value={filterType}
+                                onChange={(event) => selecionarTipoFiltro(event.target.value as typeof filterType)}
+                                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                            >
+                                <option value="month">Por mês</option>
+                                <option value="year">Por ano</option>
+                                <option value="day">Por período</option>
+                            </select>
+                        </label>
+                        {filterType !== "day" && (
+                            <label className="block">
+                                <span className="mb-1 block text-xs font-semibold text-slate-600">Ano</span>
+                                <select
+                                    value={selectedYear}
+                                    onChange={(event) => selecionarAno(event.target.value)}
+                                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                                >
+                                    {anosFiltro.map((ano) => <option key={ano} value={ano}>{ano}</option>)}
+                                </select>
+                            </label>
+                        )}
+                        {filterType === "month" && (
+                            <label className="col-span-2 block">
+                                <span className="mb-1 block text-xs font-semibold text-slate-600">Mês</span>
+                                <select
+                                    value={selectedMonth}
+                                    onChange={(event) => setSelectedMonth(event.target.value)}
+                                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm capitalize text-slate-900"
+                                >
+                                    {NOMES_MESES.map((mes, index) => {
+                                        const chave = `${String(index + 1).padStart(2, "0")}-${selectedYear}`;
+                                        return <option key={chave} value={chave}>{mes}</option>;
+                                    })}
+                                </select>
+                            </label>
+                        )}
+                        {filterType === "day" && (
+                            <>
+                                <label className="block">
+                                    <span className="mb-1 block text-xs font-semibold text-slate-600">Início</span>
+                                    <input
+                                        type="date"
+                                        value={startDate}
+                                        onChange={(event) => setStartDate(event.target.value)}
+                                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                                    />
+                                </label>
+                                <label className="block">
+                                    <span className="mb-1 block text-xs font-semibold text-slate-600">Fim</span>
+                                    <input
+                                        type="date"
+                                        value={endDate}
+                                        onChange={(event) => setEndDate(event.target.value)}
+                                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                                    />
+                                </label>
+                            </>
+                        )}
+                    </section>
 
+                    {loading && (
+                        <p role="status" className="rounded-lg bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700">
+                            Atualizando dados do Uber...
+                        </p>
+                    )}
 
+                    <div className="space-y-5">
             {/* Cards */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
 
                 {/* Receita Líquida */}
-                <div className="rounded-xl bg-blue-600 p-6 text-white shadow-lg lg:col-span-2">
+                <div className="rounded-2xl bg-indigo-600 p-5 text-white shadow-sm sm:p-6 lg:col-span-2">
                     <div className="mb-5 flex items-center justify-between">
 
                         <div>
@@ -752,7 +892,7 @@ export default function UberOverview() {
                     return (
                         <div
                             key={idx}
-                            className={`rounded-xl border border-slate-200 p-6 shadow-sm ${stat.color}`}
+                            className={`rounded-2xl border border-slate-200 p-5 shadow-sm ${stat.color}`}
                         >
                             <div className="mb-4 flex items-center justify-between">
 
@@ -775,7 +915,8 @@ export default function UberOverview() {
                 })}
             </div>
 
-            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <section className="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+            <article className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="border-b border-slate-200 px-6 py-4">
                     <h2 className="text-lg font-semibold text-slate-900">
                         Consumo médio por veículo e combustível
@@ -844,12 +985,12 @@ export default function UberOverview() {
                         </tbody>
                     </table>
                 </div>
-            </section>
+            </article>
 
             {/* Gráfico Financeiro */}
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="mb-6">
-                    <h2 className="text-xl font-semibold text-slate-900">
+            <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <div className="mb-4">
+                    <h2 className="text-lg font-semibold text-slate-900">
                         Comparativo Financeiro
                     </h2>
 
@@ -858,7 +999,7 @@ export default function UberOverview() {
                     </p>
                 </div>
 
-                <ResponsiveContainer width="100%" height={380}>
+                <ResponsiveContainer width="100%" height={320}>
                     <BarChart data={chartData}>
                         <CartesianGrid strokeDasharray="3 3" />
 
@@ -892,11 +1033,12 @@ export default function UberOverview() {
                     </BarChart>
                 </ResponsiveContainer>
             </div>
+            </section>
 
             {/* Linha de Lucro */}
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="mb-6">
-                    <h2 className="text-xl font-semibold text-slate-900">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <div className="mb-4">
+                    <h2 className="text-lg font-semibold text-slate-900">
                         Tendência de Lucro
                     </h2>
 
@@ -935,7 +1077,7 @@ export default function UberOverview() {
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
 
                 {/* Resumo Inteligente */}
-                <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
 
                     <div className="mb-5 flex items-center gap-3">
                         <Target className="h-6 w-6 text-blue-600" />
@@ -968,7 +1110,7 @@ export default function UberOverview() {
                 </div>
 
                 {/* Indicadores */}
-                <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
 
                     <h2 className="mb-6 text-lg font-semibold text-slate-900">
                         Indicadores Operacionais
@@ -1004,6 +1146,9 @@ export default function UberOverview() {
                     </div>
                 </div>
             </div>
+        </div>
+                </div>
+        </main>
         </div>
     );
 }

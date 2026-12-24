@@ -2,7 +2,6 @@
 "use client";
 
 import { Suspense } from "react";
-import PageHeader from "@/components/PageHeader/PageHeader";
 import {
   Wrench,
   Plus,
@@ -25,6 +24,7 @@ import {
 } from "next/navigation";
 
 import toast from "react-hot-toast";
+import UberDashboardLayout from "@/components/Dashboard/UberDashboardLayout";
 
 interface Manutencao {
   _id: string;
@@ -413,135 +413,30 @@ function ManutencaoUberPageContent() {
   }, [manutencoes]);
 
   return (
-    <div className="space-y-6">
-      {/* HEADER */}
-      <div className="flex items-center justify-between">
-        <PageHeader
-          title="Manutenção"
-          description="Controle de despesas com manutenção do veículo"
-        />
-
+    <UberDashboardLayout
+      title="Manutenção"
+      description="Controle de despesas com manutenção do veículo"
+      filterType={filterType}
+      selectedMonth={selectedMonth}
+      selectedYear={selectedYear}
+      yearsAvailable={anosDisponiveis}
+      startDate={startDate}
+      endDate={endDate}
+      onFilterTypeChange={setFilterType}
+      onMonthChange={setSelectedMonth}
+      onYearChange={setSelectedYear}
+      onStartDateChange={setStartDate}
+      onEndDateChange={setEndDate}
+      actions={
         <button
           onClick={() => router.push("/uber/manutencao/novo")}
-          className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 transition"
+          className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700"
         >
           <Plus className="h-5 w-5" />
           Registrar Manutenção
         </button>
-      </div>
-
-      {/* FILTROS */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex flex-wrap items-center gap-5">
-            <label className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="filterType"
-                value="month"
-                checked={filterType === "month"}
-                onChange={() => setFilterType("month")}
-                className="h-4 w-4 cursor-pointer"
-              />
-
-              <span className="text-sm font-medium text-slate-700">
-                Por Mês
-              </span>
-            </label>
-
-            <label className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="filterType"
-                value="year"
-                checked={filterType === "year"}
-                onChange={() => setFilterType("year")}
-                className="h-4 w-4 cursor-pointer"
-              />
-
-              <span className="text-sm font-medium text-slate-700">
-                Por Ano
-              </span>
-            </label>
-
-            <label className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="filterType"
-                value="day"
-                checked={filterType === "day"}
-                onChange={() => setFilterType("day")}
-                className="h-4 w-4 cursor-pointer"
-              />
-
-              <span className="text-sm font-medium text-slate-700">
-                Por Período
-              </span>
-            </label>
-          </div>
-
-          {filterType === "month" ? (
-            <select
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
-            >
-              {mesesDisponiveis.map((mes) => {
-                const [numeroMes, ano] = mes.split("-");
-
-                const nomeMes = new Date(
-                  Number(ano),
-                  Number(numeroMes) - 1
-                ).toLocaleDateString("pt-BR", {
-                  month: "long",
-                });
-
-                return (
-                  <option
-                    key={mes}
-                    value={mes}
-                  >
-                    {nomeMes.charAt(0).toUpperCase() +
-                      nomeMes.slice(1)}{" "}
-                    {ano}
-                  </option>
-                );
-              })}
-            </select>
-          ) : filterType === "year" ? (
-            <select
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(e.target.value)}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
-            >
-              {anosDisponiveis.map((ano) => (
-                <option
-                  key={ano}
-                  value={ano}
-                >
-                  {ano}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="rounded-xl border border-slate-300 px-4 py-2 text-sm focus:border-blue-500 focus:outline-none"
-              />
-
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="rounded-xl border border-slate-300 px-4 py-2 text-sm focus:border-blue-500 focus:outline-none"
-              />
-            </div>
-          )}
-        </div>
-      </div>
+      }
+    >
 
       {/* LOADING */}
       {loading ? (
@@ -994,7 +889,7 @@ function ManutencaoUberPageContent() {
           </div>
         </div>
       )}
-    </div>
+    </UberDashboardLayout>
   );
 }
 

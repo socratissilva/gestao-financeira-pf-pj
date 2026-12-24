@@ -2,10 +2,10 @@
 
 
 import { useState, useEffect, useMemo } from "react";
-import PageHeader from "@/components/PageHeader/PageHeader";
 import { Edit, Fuel, Plus, TrendingDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { formatDateBR } from "@/utils/formatDate";
+import UberDashboardLayout from "@/components/Dashboard/UberDashboardLayout";
 
 interface Abastecimento {
   _id: string;
@@ -191,120 +191,31 @@ export default function CombustivelUber() {
 
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <PageHeader title="Combustível" description="Controle de despesas com combustível" />
+    <UberDashboardLayout
+      title="Combustível"
+      description="Controle de despesas com combustível"
+      filterType={filterType}
+      selectedMonth={selectedMonth}
+      selectedYear={selectedYear}
+      yearsAvailable={anosDisponiveis}
+      startDate={startDate}
+      endDate={endDate}
+      onFilterTypeChange={setFilterType}
+      onMonthChange={setSelectedMonth}
+      onYearChange={setSelectedYear}
+      onStartDateChange={setStartDate}
+      onEndDateChange={setEndDate}
+      actions={
         <button
           onClick={() => router.push("/uber/combustivel/novo")}
-          className="flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-white hover:bg-orange-700 transition"
+          className="flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-white transition hover:bg-orange-700"
         >
           <Plus className="h-5 w-5" />
           Registrar Abastecimento
         </button>
-      </div>
-
-
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex flex-wrap items-center gap-5">
-            <label className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="filterType"
-                value="month"
-                checked={filterType === "month"}
-                onChange={() => setFilterType("month")}
-                className="h-4 w-4 cursor-pointer"
-              />
-              <span className="text-sm font-medium text-slate-700">Por Mês</span>
-            </label>
-
-            <label className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="filterType"
-                value="year"
-                checked={filterType === "year"}
-                onChange={() => setFilterType("year")}
-                className="h-4 w-4 cursor-pointer"
-              />
-              <span className="text-sm font-medium text-slate-700">Por Ano</span>
-            </label>
-
-            <label className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="filterType"
-                value="day"
-                checked={filterType === "day"}
-                onChange={() => setFilterType("day")}
-                className="h-4 w-4 cursor-pointer"
-              />
-              <span className="text-sm font-medium text-slate-700">Por Período</span>
-            </label>
-          </div>
-
-          {filterType === "month" ? (
-            <select
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none"
-            >
-              {mesesDisponiveis.map((mes) => {
-                const [numeroMes, ano] = mes.split("-");
-
-                const nomeMes = new Date(
-                  Number(ano),
-                  Number(numeroMes) - 1
-                ).toLocaleDateString("pt-BR", {
-                  month: "long",
-                });
-
-                return (
-                  <option
-                    key={mes}
-                    value={mes}
-                  >
-                    {nomeMes.charAt(0).toUpperCase() +
-                      nomeMes.slice(1)}{" "}
-                    {ano}
-                  </option>
-                );
-              })}
-            </select>
-          ) : filterType === "year" ? (
-            <select
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(e.target.value)}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none"
-            >
-              {anosDisponiveis.map((ano) => (
-                <option
-                  key={ano}
-                  value={ano}
-                >
-                  {ano}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="rounded-xl border border-slate-300 px-4 py-2 text-sm focus:border-orange-500 focus:outline-none"
-              />
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="rounded-xl border border-slate-300 px-4 py-2 text-sm focus:border-orange-500 focus:outline-none"
-              />
-            </div>
-          )}
-
-          <div className="flex flex-wrap gap-4 border-t border-slate-200 pt-4">
+      }
+      toolbar={
+        <div className="flex flex-wrap gap-3">
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
               Combustível
               <select
@@ -330,9 +241,9 @@ export default function CombustivelUber() {
                 <option value="Moto">Moto</option>
               </select>
             </label>
-          </div>
         </div>
-      </div>
+      }
+    >
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="fuel-total-card group rounded-lg p-6 transition-all duration-200 border-2 border-orange-500 bg-gradient-to-br from-orange-50 to-amber-50 shadow-lg hover:-translate-y-2 hover:shadow-2xl">
           <div className="mb-3 flex items-center justify-between">
@@ -513,6 +424,6 @@ export default function CombustivelUber() {
         </div>
       </div>{/* Insights */}
 
-    </div>
+    </UberDashboardLayout>
   );
 }
