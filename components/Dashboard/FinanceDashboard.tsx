@@ -169,8 +169,10 @@ function share(value: number, total: number) {
 
 export default function FinanceDashboard({
   showModuleOverview = false,
+  showThemeToggle = true,
 }: {
   showModuleOverview?: boolean;
+  showThemeToggle?: boolean;
 }) {
   const { data: session } = useSession();
   const { theme, toggleTheme } = useTheme();
@@ -629,19 +631,21 @@ export default function FinanceDashboard({
               </select>
               <ChevronDown size={14} className="pointer-events-none absolute right-3 text-slate-400" />
             </label>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-pressed={dark}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
-                dark
-                  ? "border-slate-700 bg-[#202124] text-slate-200 hover:bg-[#292a30]"
-                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              {dark ? <Sun size={16} /> : <Moon size={16} />}
-              <span className="hidden sm:inline">{dark ? "Modo claro" : "Modo escuro"}</span>
-            </button>
+            {showThemeToggle && (
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-pressed={dark}
+                className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
+                  dark
+                    ? "border-slate-700 bg-[#202124] text-slate-200 hover:bg-[#292a30]"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                {dark ? <Sun size={16} /> : <Moon size={16} />}
+                <span className="hidden sm:inline">{dark ? "Modo claro" : "Modo escuro"}</span>
+              </button>
+            )}
             <Link
               href="/financeiro/receitas-realizadas/novo"
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-500"
