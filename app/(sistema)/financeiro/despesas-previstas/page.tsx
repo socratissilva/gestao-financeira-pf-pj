@@ -4,10 +4,14 @@ import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
     AlertTriangle,
+    CalendarClock,
     CalendarDays,
     CheckCircle,
+    CircleDollarSign,
     Clock3,
     Edit,
+    Eye,
+    EyeOff,
     Filter,
     Plus,
     Trash2,
@@ -1217,8 +1221,8 @@ export default function DespesasPage() {
 
                                                 return (
                                                     <Fragment key={`${mesAno}-${grupo.key}`}>
-                                                        <tr className={`credit-card-row grid gap-3 rounded-2xl border p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-[minmax(110px,0.6fr)_minmax(150px,1.4fr)_minmax(125px,0.8fr)_minmax(125px,0.9fr)_minmax(115px,0.7fr)_220px] ${todosPagos ? "border-emerald-100 bg-emerald-50/70" : "border-amber-100 bg-amber-50/70"}`}>
-                                                            <td className="block rounded-xl border border-slate-200 bg-white p-3 font-medium text-slate-900">
+                                                        <tr className="credit-card-row grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-red-100 hover:shadow-md sm:grid-cols-2 xl:grid-cols-[minmax(110px,0.6fr)_minmax(150px,1.4fr)_minmax(125px,0.8fr)_minmax(125px,0.9fr)_minmax(115px,0.7fr)_220px]">
+                                                            <td className="block rounded-xl bg-white p-3 font-medium text-slate-900">
                                                                 <span className="block text-[11px] font-bold uppercase tracking-wide text-slate-700">Competência</span>
                                                                 {(() => {
                                                                     const d = new Date(mesAno.split("-")[0] + "-" + mesAno.split("-")[1] + "-01");
@@ -1226,7 +1230,7 @@ export default function DespesasPage() {
                                                                 })()}
                                                             </td>
 
-                                                            <td className="block rounded-xl border border-slate-200 bg-white p-3 text-left">
+                                                            <td className="block rounded-xl bg-white p-3 text-left">
                                                                 <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-700">Cartão</span>
                                                                 <div className="flex items-center gap-2">
                                                                     <button
@@ -1245,7 +1249,7 @@ export default function DespesasPage() {
                                                                 </div>
                                                             </td>
 
-                                                            <td className="block rounded-xl border border-slate-200 bg-white p-3 font-semibold text-slate-900">
+                                                            <td className="block rounded-xl bg-white p-3 font-semibold text-slate-900">
                                                                 <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-700">Provisionado</span>
                                                                 <div>
                                                                     {totalFatura.toLocaleString("pt-BR", {
@@ -1263,7 +1267,7 @@ export default function DespesasPage() {
                                                                 </div>
                                                             </td>
 
-                                                            <td className="block rounded-xl border border-slate-200 bg-white p-3">
+                                                            <td className="block rounded-xl bg-white p-3">
                                                                 <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-700">Pago</span>
                                                                 {totalPagoGrupo > 0 ? (
                                                                     <div className="flex items-center gap-2 text-green-600 font-semibold">
@@ -1290,7 +1294,7 @@ export default function DespesasPage() {
                                                             </td>
 
                                                             <td
-                                                                className={`block rounded-xl border border-slate-200 bg-white p-3 font-semibold ${ultimaDataVencimento &&
+                                                                className={`block rounded-xl bg-white p-3 font-semibold ${ultimaDataVencimento &&
                                                                     new Date(ultimaDataVencimento) < new Date() &&
                                                                     totalPagoGrupo <= 0
                                                                     ? "text-red-600"
@@ -1303,39 +1307,46 @@ export default function DespesasPage() {
                                                                     : "-"}
                                                             </td>
 
-                                                            <td className="block min-w-0 self-center text-center">
-                                                                <div className="flex w-full flex-col items-stretch gap-2">
+                                                            <td className="block self-center p-2 text-center">
+                                                                <div className="flex items-center justify-start gap-2 xl:justify-end">
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => abrirPagamentoAntecipado(grupo.itens, mesAno, grupo.nome)}
                                                                         title="Antecipar pagamento"
-                                                                        className="w-full rounded-lg border border-blue-200 bg-white px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50"
+                                                                        aria-label={`Antecipar pagamento da fatura ${grupo.nome}`}
+                                                                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-blue-200 bg-white text-blue-700 hover:bg-blue-50"
                                                                     >
-                                                                        Antecipar Pgto
+                                                                        <CalendarClock className="h-4 w-4" />
                                                                     </button>
                                                                     {!todosPagos && (
                                                                         <button
                                                                             type="button"
                                                                             title="Registrar pagamento"
+                                                                            aria-label={`Registrar pagamento da fatura ${grupo.nome}`}
                                                                             onClick={() => confirmarPagamentoFatura(
                                                                                 grupo.itens,
                                                                                 grupo.nome,
                                                                                 totalPendenteGrupo
                                                                             )}
-                                                                            className="w-full rounded-lg bg-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-green-700"
+                                                                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-green-600 text-white hover:bg-green-700"
                                                                         >
-                                                                            Registrar Pgto
+                                                                            <CircleDollarSign className="h-4 w-4" />
                                                                         </button>
                                                                     )}
 
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => toggleCartao(`${mesAno}-${grupo.key}`)}
-                                                                        className={`w-full rounded-lg border px-2 py-1 text-xs font-medium ${todosPagos
+                                                                        title={isExpanded ? "Ocultar lançamentos" : `Ver ${grupo.itens.length} lançamentos`}
+                                                                        aria-label={isExpanded
+                                                                            ? `Ocultar lançamentos da fatura ${grupo.nome}`
+                                                                            : `Ver ${grupo.itens.length} lançamentos da fatura ${grupo.nome}`}
+                                                                        aria-expanded={isExpanded}
+                                                                        className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border ${todosPagos
                                                                             ? "border-green-200 bg-white text-green-700 hover:bg-green-50"
                                                                             : "border-amber-200 bg-white text-amber-700 hover:bg-amber-50"}`}
                                                                     >
-                                                                        {isExpanded ? "Ocultar" : `Ver ${grupo.itens.length}`}
+                                                                        {isExpanded ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                                                                     </button>
                                                                 </div>
                                                             </td>
