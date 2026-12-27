@@ -78,4 +78,12 @@ test("normaliza categorias históricas para as novas categorias e subseções", 
     getCategoriaDespesaLabel("CUIDADOS - CABELO"),
     "Cuidados Pessoais - Corte de cabelo"
   );
+  assert.equal(
+    getCategoriaDespesaLabel("INVESTIMENTOS", "Compras para o Filho"),
+    "Investimentos - Filho"
+  );
+  assert.equal(
+    getCategoriaDespesaLabel("INVESTIMENTOS - COMPRAS PARA O FILHO"),
+    "Investimentos - Filho"
+  );
 });

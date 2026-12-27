@@ -159,11 +159,24 @@ export function normalizarCategoriaDespesa(
     categoria: string,
     subcategoria = ""
 ): { categoria: string; subcategoria: string } {
-    if (!subcategoria && LEGACY_CATEGORIAS[categoria]) {
+    const subcategoriaNormalizada =
+        categoria.toUpperCase() === "INVESTIMENTOS" &&
+        /^COMPRAS? PARA O FILHO$/.test(subcategoria.trim().toUpperCase())
+            ? "FILHO"
+            : subcategoria;
+
+    if (
+        !subcategoriaNormalizada &&
+        categoria.trim().toUpperCase() === "INVESTIMENTOS - COMPRAS PARA O FILHO"
+    ) {
+        return { categoria: "INVESTIMENTOS", subcategoria: "FILHO" };
+    }
+
+    if (!subcategoriaNormalizada && LEGACY_CATEGORIAS[categoria]) {
         return LEGACY_CATEGORIAS[categoria];
     }
 
-    return { categoria, subcategoria };
+    return { categoria, subcategoria: subcategoriaNormalizada };
 }
 
 export function criarChaveCategoriaDespesa(
