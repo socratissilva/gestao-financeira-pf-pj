@@ -1121,18 +1121,18 @@ export default function DespesasPage() {
                                                 colSpan={6}
                                                 className="block px-4 py-3 text-base font-bold capitalize text-slate-900"
                                             >
-                                                {nomeMes.toUpperCase()} {ano}
-
-                                                {filterType !== "month" && (
-                                                    <span className="expense-month-total ml-4 font-semibold text-red-700">
-                                                        (
-                                                        {totalMes.toLocaleString("pt-BR", {
-                                                            style: "currency",
-                                                            currency: "BRL",
-                                                        })}
-                                                        )
-                                                    </span>
-                                                )}
+                                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                                    <span>{nomeMes.toUpperCase()} {ano}</span>
+                                                    <div className="text-left normal-case sm:text-right">
+                                                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-700">Total</p>
+                                                        <p className="expense-month-total font-bold text-red-700">
+                                                            {totalMes.toLocaleString("pt-BR", {
+                                                                style: "currency",
+                                                                currency: "BRL",
+                                                            })}
+                                                        </p>
+                                                    </div>
+                                                </div>
                                             </td>
                                         </tr>
 

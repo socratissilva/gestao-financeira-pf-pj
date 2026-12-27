@@ -452,7 +452,7 @@ export default function ReceitasPage() {
     <div className="-m-6 flex min-h-full bg-slate-50 text-slate-900">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto bg-slate-900 px-4 py-6 text-white lg:flex">
         <Link href="/financeiro/receitas-previstas" className="mb-8 flex items-center gap-3 px-1">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-500/15 text-green-300">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-600/15 text-green-600">
             <TrendingUp size={21} />
           </span>
           <span className="text-sm font-bold leading-tight">
@@ -570,7 +570,7 @@ export default function ReceitasPage() {
         <div className="mx-auto max-w-[1500px] space-y-6">
           <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-green-700">Financeiro</p>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-green-600">Financeiro</p>
               <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
                 Gestão de Receitas
               </h1>
@@ -580,7 +580,7 @@ export default function ReceitasPage() {
             </div>
             <Link
               href="/financeiro/receitas-previstas/novo"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 hover:shadow-md"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-600 hover:shadow-md"
             >
               <Plus className="h-4 w-4" />
               Nova Receita
@@ -671,7 +671,7 @@ export default function ReceitasPage() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-medium text-slate-500">Total recebido</p>
-                  <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-700">{formatCurrency(totalRecebido)}</p>
+                  <p className="mt-2 text-2xl font-bold tracking-tight text-green-600">{formatCurrency(totalRecebido)}</p>
                   <p className="mt-1 text-xs text-slate-500">Valores já confirmados</p>
                 </div>
                 <span className="rounded-xl bg-emerald-50 p-3 text-emerald-600">
@@ -717,19 +717,16 @@ export default function ReceitasPage() {
                 <section key={mesAno} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                   <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 bg-slate-200 px-4 py-4 sm:px-5">
                     <div className="flex items-center gap-3">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-100 text-green-800">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-100 text-green-600">
                         <CalendarDays size={19} />
                       </span>
                       <div>
                         <h3 className="font-bold capitalize text-slate-900">{nomeMes} {ano}</h3>
-                        <p className="text-xs font-medium text-slate-700">
-                          {receitasMes.length} {receitasMes.length === 1 ? "lançamento" : "lançamentos"}
-                        </p>
                       </div>
                     </div>
                     <div className="text-left sm:text-right">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-700">Total provisionado</p>
-                      <p className="font-bold text-slate-900">{formatCurrency(totalMes)}</p>
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-700">Total</p>
+                      <p className="font-bold text-green-600">{formatCurrency(totalMes)}</p>
                     </div>
                   </header>
 
@@ -748,7 +745,7 @@ export default function ReceitasPage() {
                           className="grid gap-4 p-4 transition-colors hover:bg-slate-50/80 sm:grid-cols-[minmax(0,1.4fr)_minmax(130px,0.65fr)_minmax(145px,0.7fr)_auto] sm:items-center sm:px-5"
                         >
                           <div className="flex min-w-0 items-center gap-3">
-                            <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700 sm:flex">
+                            <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-600 sm:flex">
                               <TrendingUp size={18} />
                             </span>
                             <div className="min-w-0">
@@ -793,7 +790,7 @@ export default function ReceitasPage() {
                               href={`/financeiro/receitas-previstas/${receita._id}`}
                               aria-label={`Editar receita ${CATEGORIAS_LABEL[receita.categoria] ?? receita.categoria}`}
                               title="Editar receita"
-                              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-green-200 hover:bg-green-50 hover:text-green-700"
+                              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-green-200 hover:bg-green-50 hover:text-green-600"
                             >
                               <Edit className="h-4 w-4" />
                             </Link>
@@ -822,7 +819,7 @@ export default function ReceitasPage() {
                 <p className="mt-1 text-sm text-slate-500">Escolha outro mês ou cadastre uma nova receita prevista.</p>
                 <Link
                   href="/financeiro/receitas-previstas/novo"
-                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700"
+                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-600"
                 >
                   <Plus size={16} /> Nova receita
                 </Link>
