@@ -147,11 +147,24 @@ const SUBCATEGORIA_DESPESA_LABEL = Object.fromEntries(
         .map((item) => [item.value, item.label])
 );
 
+function getSubcategoriaDespesaLabel(
+    categoria: string,
+    subcategoria: string
+): string {
+    return (
+        SUBCATEGORIAS_DESPESA[categoria]?.find(
+            (item) => item.value === subcategoria
+        )?.label ??
+        SUBCATEGORIA_DESPESA_LABEL[subcategoria] ??
+        subcategoria
+    );
+}
+
 export const CATEGORIAS_DESPESA_LABEL = Object.fromEntries([
     ...CATEGORIAS_DESPESA.map((item) => [item.value, item.label]),
     ...Object.entries(LEGACY_CATEGORIAS).map(([value, legacy]) => [
         value,
-        `${CATEGORIAS_DESPESA.find((item) => item.value === legacy.categoria)?.label ?? legacy.categoria} - ${SUBCATEGORIA_DESPESA_LABEL[legacy.subcategoria] ?? legacy.subcategoria}`,
+        `${CATEGORIAS_DESPESA.find((item) => item.value === legacy.categoria)?.label ?? legacy.categoria} - ${getSubcategoriaDespesaLabel(legacy.categoria, legacy.subcategoria)}`,
     ]),
 ]);
 
@@ -159,24 +172,11 @@ export function normalizarCategoriaDespesa(
     categoria: string,
     subcategoria = ""
 ): { categoria: string; subcategoria: string } {
-    const subcategoriaNormalizada =
-        categoria.toUpperCase() === "INVESTIMENTOS" &&
-        /^COMPRAS? PARA O FILHO$/.test(subcategoria.trim().toUpperCase())
-            ? "FILHO"
-            : subcategoria;
-
-    if (
-        !subcategoriaNormalizada &&
-        categoria.trim().toUpperCase() === "INVESTIMENTOS - COMPRAS PARA O FILHO"
-    ) {
-        return { categoria: "INVESTIMENTOS", subcategoria: "FILHO" };
-    }
-
-    if (!subcategoriaNormalizada && LEGACY_CATEGORIAS[categoria]) {
+    if (!subcategoria && LEGACY_CATEGORIAS[categoria]) {
         return LEGACY_CATEGORIAS[categoria];
     }
 
-    return { categoria, subcategoria: subcategoriaNormalizada };
+    return { categoria, subcategoria };
 }
 
 export function criarChaveCategoriaDespesa(
@@ -206,9 +206,10 @@ export function getCategoriaDespesaLabel(
         return CATEGORIAS_DESPESA_LABEL[categoriaOuChave] ?? categoriaLabel;
     }
 
-    const subcategoriaLabel =
-        SUBCATEGORIA_DESPESA_LABEL[normalizada.subcategoria] ??
-        normalizada.subcategoria;
+    const subcategoriaLabel = getSubcategoriaDespesaLabel(
+        normalizada.categoria,
+        normalizada.subcategoria
+    );
 
     return `${categoriaLabel} - ${subcategoriaLabel}`;
 }
