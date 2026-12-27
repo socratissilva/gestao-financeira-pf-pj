@@ -671,7 +671,7 @@ export default function ReceitasPage() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-medium text-slate-500">Total recebido</p>
-                  <p className="mt-2 text-2xl font-bold tracking-tight text-green-600">{formatCurrency(totalRecebido)}</p>
+                  <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-700">{formatCurrency(totalRecebido)}</p>
                   <p className="mt-1 text-xs text-slate-500">Valores já confirmados</p>
                 </div>
                 <span className="rounded-xl bg-emerald-50 p-3 text-emerald-600">
