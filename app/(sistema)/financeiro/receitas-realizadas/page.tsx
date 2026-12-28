@@ -448,14 +448,10 @@ export default function ReceitasPage() {
             </div>
 
             {/* TABELA */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-transparent">
                 <table className="w-full">
-                    <thead className="bg-slate-50">
+                    <thead className="hidden">
                         <tr>
-                            <th className="px-4 py-3 text-left text-sm">
-                                Mês/Ano
-                            </th>
-
                             <th className="px-4 py-3 text-left text-sm">
                                 Categoria
                             </th>
@@ -474,7 +470,7 @@ export default function ReceitasPage() {
                         </tr>
                     </thead>
 
-                    <tbody>
+                    <tbody className="block space-y-3 p-3 sm:p-4">
                         {receitasAgrupadas.map(
                             ([mesAno, receitasMes]) => {
                                 const [ano, mes] =
@@ -501,7 +497,7 @@ export default function ReceitasPage() {
                                             className="bg-slate-100"
                                         >
                                             <td
-                                                colSpan={6}
+                                                colSpan={4}
                                                 className="px-4 py-3 font-bold text-slate-800"
                                             >
                                                 {nomeMes.toUpperCase()} {ano}
@@ -523,60 +519,50 @@ export default function ReceitasPage() {
                                             (receita) => (
                                                 <tr
                                                     key={receita._id}
-                                                    className="border-t"
+                                                    className="credit-card-row grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-green-100 hover:shadow-md sm:grid-cols-2 xl:grid-cols-[minmax(150px,1.4fr)_minmax(125px,0.8fr)_minmax(125px,0.9fr)_220px]"
                                                 >
-                                                    <td className="px-4 py-3">
-                                                        {(() => {
-                                                            const d = new Date(
-                                                                receita.mesAno
-                                                            );
-
-                                                            return `${String(
-                                                                d.getUTCMonth() + 1
-                                                            ).padStart(2, "0")}/${d.getUTCFullYear()}`;
-                                                        })()}
+                                                    <td className="block min-w-0 p-3">
+                                                        <p className="font-semibold text-slate-900">
+                                                            {CATEGORIAS_LABEL[receita.categoria] ?? receita.categoria}
+                                                        </p>
                                                     </td>
 
-                                                    <td className="px-4 py-3">
-
-                                                        {CATEGORIAS_LABEL[receita.categoria] ?? receita.categoria}
-
+                                                    <td className="block rounded-xl bg-slate-50/80 p-3">
+                                                        <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Valor</span>
+                                                        <span className="font-semibold text-green-600">
+                                                            {Number(
+                                                                receita.valor
+                                                            ).toLocaleString(
+                                                                "pt-BR",
+                                                                {
+                                                                    style: "currency",
+                                                                    currency: "BRL",
+                                                                }
+                                                            )}
+                                                        </span>
                                                     </td>
 
-                                                    <td className="px-4 py-3 font-semibold text-green-600">
-                                                        {Number(
-                                                            receita.valor
-                                                        ).toLocaleString(
-                                                            "pt-BR",
-                                                            {
-                                                                style:
-                                                                    "currency",
-                                                                currency:
-                                                                    "BRL",
-                                                            }
-                                                        )}
+                                                    <td className="block p-3">
+                                                        <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Descrição</span>
+                                                        <span className="text-sm text-slate-500">
+                                                            {receita.observacao || "Sem descrição"}
+                                                        </span>
                                                     </td>
 
-                                                    <td className="px-4 py-3">
-                                                        {
-                                                            receita.observacao
-                                                        }
-                                                    </td>
-
-                                                    <td className="px-4 py-3 text-center">
-                                                        <div className="flex items-center justify-center gap-3">
+                                                    <td className="block self-center p-2 text-center">
+                                                        <div className="flex items-center justify-start gap-2 xl:justify-end">
                                                             <Link
                                                                 href={`/financeiro/receitas-realizadas/${receita._id}`}
-                                                                className="cursor-pointer"
+                                                                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-green-200 hover:bg-green-50 hover:text-green-700"
                                                             >
-                                                                <Edit className="h-4 w-4 text-slate-600 transition hover:scale-110 hover:text-green-600" />
+                                                                <Edit className="h-4 w-4" />
                                                             </Link>
 
                                                             <button
                                                                 onClick={() => excluirReceita(receita._id)}
-                                                                className="cursor-pointer"
+                                                                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                                                             >
-                                                                <Trash2 className="h-4 w-4 text-red-600 transition hover:scale-110 hover:text-red-700" />
+                                                                <Trash2 className="h-4 w-4" />
                                                             </button>
                                                         </div>
                                                     </td>

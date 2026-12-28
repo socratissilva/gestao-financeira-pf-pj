@@ -714,7 +714,7 @@ export default function ReceitasPage() {
               );
 
               return (
-                <section key={mesAno} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <section key={mesAno} className="overflow-hidden rounded-2xl border border-slate-200 bg-transparent">
                   <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 bg-slate-200 px-4 py-4 sm:px-5">
                     <div className="flex items-center gap-3">
                       <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-100 text-green-600">
@@ -730,43 +730,35 @@ export default function ReceitasPage() {
                     </div>
                   </header>
 
-                  <div className="divide-y divide-slate-100">
+                  <div className="space-y-3 p-3 sm:p-4">
                     {receitasMes.map((receita) => {
                       const provisionado = getValorProvisionado(receita);
                       const recebido = Number(receita.valorRecebido || 0);
                       const recebidoIntegralmente = provisionado > 0 && recebido >= provisionado;
                       const recebidoParcialmente = recebido > 0 && !recebidoIntegralmente;
-                      const dataReceita = new Date(receita.dataProjecao || receita.mesAno);
-                      const dataLabel = `${String(dataReceita.getUTCMonth() + 1).padStart(2, "0")}/${dataReceita.getUTCFullYear()}`;
 
                       return (
                         <article
                           key={`${receita._id}-${receita.mesAno}`}
-                          className="grid gap-4 p-4 transition-colors hover:bg-slate-50/80 sm:grid-cols-[minmax(0,1.4fr)_minmax(130px,0.65fr)_minmax(145px,0.7fr)_auto] sm:items-center sm:px-5"
+                          className="credit-card-row grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-green-100 hover:shadow-md sm:grid-cols-2 xl:grid-cols-[minmax(150px,1.4fr)_minmax(125px,0.8fr)_minmax(125px,0.9fr)_220px]"
                         >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-600 sm:flex">
-                              <TrendingUp size={18} />
-                            </span>
-                            <div className="min-w-0">
-                              <p className="truncate font-semibold text-slate-900">
-                                {CATEGORIAS_LABEL[receita.categoria] ?? receita.categoria}
-                              </p>
-                              <p className="mt-0.5 truncate text-sm text-slate-500">
-                                {receita.observacao || "Sem descrição"}
-                              </p>
-                              <p className="mt-1 text-xs text-slate-400">Competência {dataLabel}</p>
-                            </div>
+                          <div className="block min-w-0 p-3">
+                            <p className="font-semibold text-slate-900">
+                              {CATEGORIAS_LABEL[receita.categoria] ?? receita.categoria}
+                            </p>
+                            <p className="mt-0.5 truncate text-sm text-slate-500">
+                              {receita.observacao || "Sem descrição"}
+                            </p>
                           </div>
 
-                          <div>
-                            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Provisionado</p>
-                            <p className="mt-1 font-semibold text-slate-800">{formatCurrency(provisionado)}</p>
+                          <div className="block rounded-xl bg-slate-50/80 p-3">
+                            <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Provisionado</span>
+                            <span className="font-medium text-slate-800">{formatCurrency(provisionado)}</span>
                           </div>
 
-                          <div>
-                            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Recebido</p>
-                            <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <div className="block p-3">
+                            <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Recebido</span>
+                            <div className="flex flex-wrap items-center gap-2">
                               <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
                                 recebidoIntegralmente
                                   ? "bg-emerald-50 text-emerald-700"
@@ -785,12 +777,13 @@ export default function ReceitasPage() {
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-end gap-2">
+                          <div className="block self-center p-2 text-center">
+                            <div className="flex items-center justify-start gap-2 xl:justify-end">
                             <Link
                               href={`/financeiro/receitas-previstas/${receita._id}`}
                               aria-label={`Editar receita ${CATEGORIAS_LABEL[receita.categoria] ?? receita.categoria}`}
                               title="Editar receita"
-                              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-green-200 hover:bg-green-50 hover:text-green-600"
+                              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-green-200 hover:bg-green-50 hover:text-green-700"
                             >
                               <Edit className="h-4 w-4" />
                             </Link>
@@ -803,6 +796,7 @@ export default function ReceitasPage() {
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
+                            </div>
                           </div>
                         </article>
                       );

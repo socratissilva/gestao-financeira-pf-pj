@@ -1221,15 +1221,7 @@ export default function DespesasPage() {
 
                                                 return (
                                                     <Fragment key={`${mesAno}-${grupo.key}`}>
-                                                        <tr className="credit-card-row grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-red-100 hover:shadow-md sm:grid-cols-2 xl:grid-cols-[minmax(110px,0.6fr)_minmax(150px,1.4fr)_minmax(125px,0.8fr)_minmax(125px,0.9fr)_minmax(115px,0.7fr)_220px]">
-                                                            <td className="block rounded-xl bg-white p-3 font-medium text-slate-900">
-                                                                <span className="block text-[11px] font-bold uppercase tracking-wide text-slate-700">Competência</span>
-                                                                {(() => {
-                                                                    const d = new Date(mesAno.split("-")[0] + "-" + mesAno.split("-")[1] + "-01");
-                                                                    return `${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
-                                                                })()}
-                                                            </td>
-
+                                                        <tr className="credit-card-row grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-red-100 hover:shadow-md sm:grid-cols-2 xl:grid-cols-[minmax(150px,1.4fr)_minmax(125px,0.8fr)_minmax(125px,0.9fr)_minmax(115px,0.7fr)_220px]">
                                                             <td className="block rounded-xl bg-white p-3 text-left">
                                                                 <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-700">Cartão</span>
                                                                 <div className="flex items-center gap-2">
@@ -1446,22 +1438,8 @@ export default function DespesasPage() {
                                             return (
                                                 <tr
                                                     key={`${despesa.origemId}-${despesa.dataProjecao}`}
-                                                    className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-red-100 hover:shadow-md sm:grid-cols-2 xl:grid-cols-[minmax(110px,0.6fr)_minmax(150px,1.4fr)_minmax(125px,0.8fr)_minmax(125px,0.9fr)_minmax(115px,0.7fr)_220px]"
+                                                    className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-red-100 hover:shadow-md sm:grid-cols-2 xl:grid-cols-[minmax(150px,1.4fr)_minmax(125px,0.8fr)_minmax(125px,0.9fr)_minmax(115px,0.7fr)_220px]"
                                                 >
-                                                    <td className="block rounded-xl bg-slate-50/80 p-3">
-                                                        <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Competência</span>
-                                                        {(() => {
-                                                            const d = new Date(
-                                                                despesa.dataProjecao ||
-                                                                despesa.mesAno
-                                                            );
-
-                                                            return `${String(
-                                                                d.getUTCMonth() + 1
-                                                            ).padStart(2, "0")}/${d.getUTCFullYear()}`;
-                                                        })()}
-                                                    </td>
-
                                                     <td className="block min-w-0 p-3">
                                                         <p className="font-semibold text-slate-900">
                                                             {getCategoriaDespesaLabel(despesa.categoria, despesa.subcategoria || "")}
