@@ -7,6 +7,15 @@ import { authOptions } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
+function normalizeDateOnly(value: string) {
+  if (!value) return null;
+
+  const [year, month, day] = value.split("-").map(Number);
+  if (!year || !month || !day) return null;
+
+  return new Date(Date.UTC(year, month - 1, day, 12, 0, 0, 0));
+}
+
 export async function GET(
   req: Request,
   context: { params: Promise<{ id: string }> }
@@ -76,6 +85,7 @@ export async function PUT(
       categoria,
       valor,
       valorRecebido,
+      dataRecebimento,
       observacao,
       recorrente,
       mesAnoFim,
@@ -98,6 +108,10 @@ export async function PUT(
             valorRecebido === undefined
             ? null
             : Number(valorRecebido),
+        dataRecebimento:
+          valorRecebido && dataRecebimento
+            ? normalizeDateOnly(dataRecebimento)
+            : null,
 
         observacao,
         recorrente,

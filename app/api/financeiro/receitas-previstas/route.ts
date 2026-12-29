@@ -118,6 +118,7 @@ export async function POST(req: Request) {
           valor: Number(valor),
 
           valorRecebido: null,
+          dataRecebimento: null,
 
           observacao: observacao || "",
 
@@ -139,6 +140,7 @@ export async function POST(req: Request) {
         valor: Number(valor),
 
         valorRecebido: null,
+        dataRecebimento: null,
 
         observacao: observacao || "",
 

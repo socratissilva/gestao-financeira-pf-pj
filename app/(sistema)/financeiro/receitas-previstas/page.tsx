@@ -16,6 +16,7 @@ import {
   Clock3,
 } from "lucide-react";
 import { CATEGORIAS_LABEL } from "@/constants/categorias-receitas";
+import { gerarSobrasMesAnterior } from "@/lib/financeiro/sobras-mes-anterior";
 import toast from "react-hot-toast";
 
 function getCompetenciaKey(date: Date | string) {
@@ -25,6 +26,17 @@ function getCompetenciaKey(date: Date | string) {
   const month = String(d.getUTCMonth() + 1).padStart(2, "0");
 
   return `${year}-${month}`;
+}
+
+function getCompetenciaReceita(receita: any) {
+  if (
+    Number(receita.valorRecebido || 0) > 0 &&
+    receita.dataRecebimento
+  ) {
+    return getCompetenciaKey(receita.dataRecebimento);
+  }
+
+  return getCompetenciaKey(receita.mesAno);
 }
 
 function getValorProvisionado(receita: { valor: number }) {
@@ -50,6 +62,14 @@ function formatCurrency(value: number) {
   return value.toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL",
+  });
+}
+
+function formatReceiptDate(value?: string | Date | null) {
+  if (!value) return null;
+
+  return new Date(value).toLocaleDateString("pt-BR", {
+    timeZone: "UTC",
   });
 }
 
@@ -89,6 +109,7 @@ export default function ReceitasPage() {
   const anoAtual = String(hoje.getFullYear());
   const mesAtualNumero = String(hoje.getMonth() + 1).padStart(2, "0");
   const [receitas, setReceitas] = useState<any[]>([]);
+  const [despesas, setDespesas] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [filterType, setFilterType] = useState<
@@ -106,7 +127,7 @@ export default function ReceitasPage() {
 
     async function load() {
       if (ignore) return;
-      await carregarReceitas();
+      await carregarDados();
     }
 
     load();
@@ -116,14 +137,24 @@ export default function ReceitasPage() {
     };
   }, []);
 
-  async function carregarReceitas() {
+  async function carregarDados() {
     try {
-      const response = await fetch("/api/financeiro/receitas-previstas");
+      const [receitasResponse, despesasResponse] = await Promise.all([
+        fetch("/api/financeiro/receitas-previstas"),
+        fetch("/api/financeiro/despesas-previstas"),
+      ]);
 
-      const data = await response.json();
+      const [receitasData, despesasData] = await Promise.all([
+        receitasResponse.json(),
+        despesasResponse.json(),
+      ]);
 
-      setReceitas(data.receitas_previstas || []);
+      if (!receitasResponse.ok || !despesasResponse.ok) {
+        throw new Error("Erro ao buscar receitas e despesas");
+      }
 
+      setReceitas(receitasData.receitas_previstas || []);
+      setDespesas(despesasData.despesas_previstas || []);
     } catch (error) {
       console.error(error);
     } finally {
@@ -183,7 +214,7 @@ export default function ReceitasPage() {
 
       toast.success("Receita excluída com sucesso!");
 
-      carregarReceitas();
+      carregarDados();
 
     } catch (error) {
       console.error(error);
@@ -200,14 +231,17 @@ export default function ReceitasPage() {
       map.set(key, r);
     }
 
-    return Array.from(map.values());
-  }, [receitas]);
+    const receitasBase = Array.from(map.values());
+    return [...receitasBase, ...gerarSobrasMesAnterior(receitasBase, despesas)];
+  }, [receitas, despesas]);
 
 
 
   const mesesDisponiveis = useMemo(() => {
     const meses = receitasUnicas.map((r) => {
-      const data = new Date(r.mesAno);
+      const data = new Date(
+        getCompetenciaReceita(r) + "-01T12:00:00"
+      );
 
       return `${String(
         data.getUTCMonth() + 1
@@ -227,7 +261,9 @@ export default function ReceitasPage() {
 
   const anosDisponiveis = useMemo(() => {
     const anos = receitasUnicas.map((r) => {
-      const info = toUTCDate(r.mesAno);
+      const info = toUTCDate(
+        getCompetenciaReceita(r) + "-01T12:00:00"
+      );
 
       return info.ano.toString();
     });
@@ -291,7 +327,7 @@ export default function ReceitasPage() {
   const receitasFiltradas = useMemo(() => {
     return receitasUnicas.filter((receita) => {
       const dataInfo = toUTCDate(
-        receita.mesAno
+        getCompetenciaReceita(receita) + "-01T12:00:00"
       );
 
       if (filterType === "month") {
@@ -393,7 +429,7 @@ export default function ReceitasPage() {
 
     receitasFiltradas.forEach((receita) => {
       const chave = getCompetenciaKey(
-        receita.mesAno
+      getCompetenciaReceita(receita) + "-01T12:00:00"
       );
 
       if (!grupos[chave]) grupos[chave] = [];
@@ -775,27 +811,40 @@ export default function ReceitasPage() {
                               </span>
                               <span className="text-sm font-semibold text-slate-700">{formatCurrency(recebido)}</span>
                             </div>
+                            {receita.dataRecebimento && recebido > 0 && (
+                              <p className="mt-2 text-xs text-slate-500">
+                                Recebido em {formatReceiptDate(receita.dataRecebimento)}
+                              </p>
+                            )}
                           </div>
 
                           <div className="block self-center p-2 text-center">
                             <div className="flex items-center justify-start gap-2 xl:justify-end">
-                            <Link
-                              href={`/financeiro/receitas-previstas/${receita._id}`}
-                              aria-label={`Editar receita ${CATEGORIAS_LABEL[receita.categoria] ?? receita.categoria}`}
-                              title="Editar receita"
-                              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-green-200 hover:bg-green-50 hover:text-green-700"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Link>
-                            <button
-                              type="button"
-                              onClick={() => excluirReceita(receita._id)}
-                              aria-label={`Excluir receita ${CATEGORIAS_LABEL[receita.categoria] ?? receita.categoria}`}
-                              title="Excluir receita"
-                              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
+                              {receita.isAutomatico ? (
+                                <span className="text-xs font-medium text-slate-500">
+                                  Automático
+                                </span>
+                              ) : (
+                                <>
+                                  <Link
+                                    href={`/financeiro/receitas-previstas/${receita._id}`}
+                                    aria-label={`Editar receita ${CATEGORIAS_LABEL[receita.categoria] ?? receita.categoria}`}
+                                    title="Editar receita"
+                                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-green-200 hover:bg-green-50 hover:text-green-700"
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    onClick={() => excluirReceita(receita._id)}
+                                    aria-label={`Excluir receita ${CATEGORIAS_LABEL[receita.categoria] ?? receita.categoria}`}
+                                    title="Excluir receita"
+                                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                </>
+                              )}
                             </div>
                           </div>
                         </article>

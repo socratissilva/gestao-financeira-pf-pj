@@ -10,6 +10,7 @@ export interface IReceitaPrevista extends Document {
   valor: number;
 
   valorRecebido: number | null;
+  dataRecebimento: Date | null;
 
   observacao: string;
   recorrente: boolean;
@@ -58,6 +59,10 @@ const ReceitaPrevistaSchema = new Schema<IReceitaPrevista>(
       type: Number,
       default: null,
       min: 0,
+    },
+    dataRecebimento: {
+      type: Date,
+      default: null,
     },
 
     observacao: {

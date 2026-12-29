@@ -17,6 +17,7 @@ interface FormData {
     categoria: string;
     valor: string;
     valorRecebido: string;
+    dataRecebimento: string;
     observacao: string;
     recorrente: boolean;
     mesAnoFim: string;
@@ -48,6 +49,9 @@ export default function EditarReceita() {
                     valorRecebido: data.receita.valorRecebido
                         ? String(data.receita.valorRecebido)
                         : "",
+                    dataRecebimento: data.receita.dataRecebimento
+                        ? data.receita.dataRecebimento.slice(0, 10)
+                        : new Date().toISOString().slice(0, 10),
                     observacao: data.receita.observacao || "",
                     recorrente: data.receita.recorrente,
                     mesAnoFim: data.receita.mesAnoFim
@@ -91,6 +95,14 @@ export default function EditarReceita() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
+        if (
+            Number(formData?.valorRecebido || 0) > 0 &&
+            !formData?.dataRecebimento
+        ) {
+            toast.error("Informe a data do recebimento");
+            return;
+        }
+
         try {
             const res = await fetch(
                 `/api/financeiro/receitas-previstas/${id}`,
@@ -103,6 +115,7 @@ export default function EditarReceita() {
                         ...formData,
                         valor: Number(formData?.valor),
                         valorRecebido: Number(formData.valorRecebido || 0),
+                        dataRecebimento: formData.dataRecebimento || null,
                         mesAnoFim: formData?.recorrente
                             ? formData.mesAnoFim
                             : null,
@@ -252,6 +265,27 @@ export default function EditarReceita() {
                                             PENDENTE
                                         </span>
                                     )}
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700">
+                                        Data do recebimento
+                                        {receitaRecebida ? " *" : ""}
+                                    </label>
+
+                                    <input
+                                        type="date"
+                                        name="dataRecebimento"
+                                        value={formData.dataRecebimento}
+                                        onChange={handleChange}
+                                        className={`mt-2 w-full rounded-lg border px-4 py-2 text-sm transition ${receitaRecebida
+                                            ? "border-green-400 bg-green-50"
+                                            : "border-yellow-300 bg-yellow-50"
+                                            }`}
+                                    />
+                                    <p className="mt-1 text-xs text-slate-500">
+                                        Informe o dia em que o dinheiro entrou, mesmo que esteja registrando agora.
+                                    </p>
                                 </div>
 
                                 <div>

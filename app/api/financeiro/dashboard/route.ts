@@ -8,6 +8,7 @@ import ReceitaPrevista from "@/models/ReceitaPrevista";
 import ReceitaRealizada from "@/models/ReceitaRealizada";
 import DespesaPrevista from "@/models/DespesaPrevista";
 import { criarChaveCategoriaDespesa } from "@/constants/categorias-despesas";
+import { gerarSobrasMesAnterior } from "@/lib/financeiro/sobras-mes-anterior";
 
 export const runtime = "nodejs";
 
@@ -33,6 +34,21 @@ function getValorReceitaRecebida(receita: {
   valorRecebido?: number | null;
 }) {
   return Number(receita.valorRecebido ?? 0);
+}
+
+function getCompetenciaReceitaRecebida(receita: {
+  mesAno: Date;
+  dataRecebimento?: Date | string | null;
+  valorRecebido?: number | null;
+}) {
+  if (
+    Number(receita.valorRecebido ?? 0) > 0 &&
+    receita.dataRecebimento
+  ) {
+    return getMesAnoFormatted(new Date(receita.dataRecebimento));
+  }
+
+  return getMesAnoFormatted(receita.mesAno);
 }
 
 function getValorDespesaPrevista(despesa: {
@@ -171,14 +187,42 @@ export async function GET(req: Request) {
     console.log("Filtro utilizado:");
     console.log(JSON.stringify(query, null, 2));
 
-    const receitas_previstas =
-      await ReceitaPrevista.find(query);
+    const receitasPrevistasQuery = {
+      userId: session.user.id,
+      $or: [
+        { mesAno: filtroMesAno },
+        { dataRecebimento: filtroMesAno },
+      ],
+    };
 
-    const receitas_realizadas =
-      await ReceitaRealizada.find(query);
+    const [
+      receitasPrevistasPeriodo,
+      receitas_realizadas,
+      despesas_previstas,
+      todasReceitasPrevistas,
+      todasDespesasPrevistas,
+    ] = await Promise.all([
+      ReceitaPrevista.find(receitasPrevistasQuery),
+      ReceitaRealizada.find(query),
+      DespesaPrevista.find(query),
+      ReceitaPrevista.find({ userId: session.user.id }),
+      DespesaPrevista.find({ userId: session.user.id }),
+    ]);
 
-    const despesas_previstas =
-      await DespesaPrevista.find(query);
+    const sobrasMesAnterior = gerarSobrasMesAnterior(
+      todasReceitasPrevistas,
+      todasDespesasPrevistas
+    );
+    const inicioMesFiltro = getMesAnoFormatted(dataInicio);
+    const fimMesFiltro = getMesAnoFormatted(dataFim);
+    const sobrasNoPeriodo = sobrasMesAnterior.filter((sobra) => {
+      const competencia = getMesAnoFormatted(sobra.mesAno);
+      return competencia >= inicioMesFiltro && competencia <= fimMesFiltro;
+    });
+    const receitas_previstas = [
+      ...receitasPrevistasPeriodo,
+      ...sobrasNoPeriodo,
+    ];
 
     console.log(
       despesas_previstas.map((d) => ({
@@ -234,12 +278,29 @@ export async function GET(req: Request) {
     // =========================
 
     const totalReceitaPrevista = receitas_previstas.reduce(
-      (acc, r) => acc + getValorReceitaPrevista(r),
+      (acc, r) => {
+        const mesReceita = getMesAnoFormatted(r.mesAno);
+        if (
+          mesReceita >= getMesAnoFormatted(dataInicio) &&
+          mesReceita <= getMesAnoFormatted(dataFim)
+        ) {
+          return acc + getValorReceitaPrevista(r);
+        }
+        return acc;
+      },
       0
     );
 
     const totalReceitaRecebida = receitas_previstas.reduce(
-      (acc, r) => acc + getValorReceitaRecebida(r),
+      (acc, r) => {
+        if (
+          getCompetenciaReceitaRecebida(r) >= getMesAnoFormatted(dataInicio) &&
+          getCompetenciaReceitaRecebida(r) <= getMesAnoFormatted(dataFim)
+        ) {
+          return acc + getValorReceitaRecebida(r);
+        }
+        return acc;
+      },
       0
     );
 
@@ -283,11 +344,19 @@ export async function GET(req: Request) {
 
     receitas_previstas.forEach((r) => {
       const mesAno = getMesAnoFormatted(r.mesAno);
+      if (
+        mesAno >= getMesAnoFormatted(dataInicio) &&
+        mesAno <= getMesAnoFormatted(dataFim)
+      ) {
+        initMes(mesAno);
+        dadosPorMes[mesAno].receitaPrevista += getValorReceitaPrevista(r);
+      }
 
-      initMes(mesAno);
-
-      dadosPorMes[mesAno].receitaPrevista += getValorReceitaPrevista(r);
-      dadosPorMes[mesAno].receitaRecebida += getValorReceitaRecebida(r);
+      const competenciaRecebida =
+        getCompetenciaReceitaRecebida(r);
+      initMes(competenciaRecebida);
+      dadosPorMes[competenciaRecebida].receitaRecebida +=
+        getValorReceitaRecebida(r);
     });
 
     receitas_realizadas.forEach((r) => {
@@ -342,6 +411,7 @@ export async function GET(req: Request) {
           ...receitasPrevistasMeses,
           ...receitasRealizadasMeses,
           ...despesasPrevistasMeses,
+          ...sobrasMesAnterior.map((sobra) => sobra.mesAno),
         ]
           .filter(Boolean)
           .map((data) => {
@@ -412,12 +482,24 @@ export async function GET(req: Request) {
     });
 
     receitas_previstas.forEach((r) => {
-      receitasPorCategoria[r.categoria] =
-        (receitasPorCategoria[r.categoria] || 0) +
-        getValorReceitaPrevista(r);
+      const mesReceita = getMesAnoFormatted(r.mesAno);
+      if (
+        mesReceita >= getMesAnoFormatted(dataInicio) &&
+        mesReceita <= getMesAnoFormatted(dataFim)
+      ) {
+        receitasPorCategoria[r.categoria] =
+          (receitasPorCategoria[r.categoria] || 0) +
+          getValorReceitaPrevista(r);
+      }
 
       const valorRecebido = getValorReceitaRecebida(r);
-      if (valorRecebido > 0) {
+      const competenciaRecebida =
+        getCompetenciaReceitaRecebida(r);
+      if (
+        valorRecebido > 0 &&
+        competenciaRecebida >= getMesAnoFormatted(dataInicio) &&
+        competenciaRecebida <= getMesAnoFormatted(dataFim)
+      ) {
         receitasRecebidasPorCategoria[r.categoria] =
           (receitasRecebidasPorCategoria[r.categoria] || 0) +
           valorRecebido;
