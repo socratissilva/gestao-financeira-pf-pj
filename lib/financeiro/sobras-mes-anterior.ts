@@ -42,6 +42,10 @@ function getMonthKeyFromIndex(index: number) {
   return `${year}-${String(month).padStart(2, "0")}`;
 }
 
+function toCents(value: number | null | undefined) {
+  return Math.round(Number(value ?? 0) * 100);
+}
+
 export function gerarSobrasMesAnterior(
   receitas: readonly ReceitaRecebida[],
   despesas: readonly DespesaPaga[]
@@ -50,7 +54,7 @@ export function gerarSobrasMesAnterior(
   const pagosPorMes = new Map<string, number>();
 
   for (const receita of receitas) {
-    const valorRecebido = Number(receita.valorRecebido ?? 0);
+    const valorRecebido = toCents(receita.valorRecebido);
     if (valorRecebido <= 0) continue;
 
     const competencia =
@@ -65,12 +69,11 @@ export function gerarSobrasMesAnterior(
   }
 
   for (const despesa of despesas) {
-    const valorPago = Number(despesa.valorPago ?? 0);
+    const valorPago = toCents(despesa.valorPago);
     if (valorPago <= 0) continue;
 
-    const competencia = despesa.dataPagamento
-      ? getMonthKey(despesa.dataPagamento)
-      : getMonthKey(despesa.mesAno);
+    // O saldo mensal do dashboard agrupa pagamentos pela competência.
+    const competencia = getMonthKey(despesa.mesAno);
 
     pagosPorMes.set(
       competencia,
@@ -87,29 +90,21 @@ export function gerarSobrasMesAnterior(
 
   const primeiroMes = Math.min(...mesesComMovimentacao);
   const ultimoMes = Math.max(...mesesComMovimentacao) + 12;
-  const saldos: Array<{ mesOrigem: number; valor: number }> = [];
   const sobras: SobraMesAnterior[] = [];
+  let saldoAcumulado = 0;
 
   for (let mesAtual = primeiroMes; mesAtual <= ultimoMes; mesAtual += 1) {
     const competencia = getMonthKeyFromIndex(mesAtual);
 
-    for (let index = saldos.length - 1; index >= 0; index -= 1) {
-      if (mesAtual - saldos[index].mesOrigem > 12 || saldos[index].valor <= 0) {
-        saldos.splice(index, 1);
-      }
-    }
-
-    const valorCarregado = saldos.reduce((total, saldo) => total + saldo.valor, 0);
-
-    if (valorCarregado > 0) {
+    if (saldoAcumulado !== 0) {
       const [year, month] = competencia.split("-").map(Number);
 
       sobras.push({
         _id: `sobra-mes-anterior-${competencia}`,
         mesAno: new Date(Date.UTC(year, month - 1, 1, 12)),
         categoria: "MES_ANTERIOR",
-        valor: valorCarregado,
-        valorRecebido: valorCarregado,
+        valor: saldoAcumulado / 100,
+        valorRecebido: Math.max(0, saldoAcumulado) / 100,
         dataRecebimento: null,
         observacao: "Saldo recebido menos despesas pagas do mês anterior",
         recorrente: false,
@@ -117,20 +112,9 @@ export function gerarSobrasMesAnterior(
       });
     }
 
-    const valorRecebido = recebidosPorMes.get(competencia) ?? 0;
-    if (valorRecebido > 0) {
-      saldos.push({ mesOrigem: mesAtual, valor: valorRecebido });
-    }
-
-    let pagamentosRestantes = pagosPorMes.get(competencia) ?? 0;
-    saldos.sort((a, b) => a.mesOrigem - b.mesOrigem);
-
-    for (const saldo of saldos) {
-      const valorAbatido = Math.min(saldo.valor, pagamentosRestantes);
-      saldo.valor -= valorAbatido;
-      pagamentosRestantes -= valorAbatido;
-      if (pagamentosRestantes <= 0) break;
-    }
+    saldoAcumulado +=
+      (recebidosPorMes.get(competencia) ?? 0) -
+      (pagosPorMes.get(competencia) ?? 0);
   }
 
   return sobras;

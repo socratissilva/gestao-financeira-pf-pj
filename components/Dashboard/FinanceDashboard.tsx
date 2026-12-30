@@ -1246,8 +1246,10 @@ function MetricCard({
 }) {
   const accent = tone === "indigo" ? "#625ce6" : "#d34fba";
   const colorClass = tone === "indigo" ? "text-indigo-400" : "text-pink-400";
-  const valueColorClass = balanceColor && value !== 0
-    ? value < 0
+  const isRoundedZero = balanceColor && Math.abs(value) < 0.005;
+  const displayedValue = isRoundedZero ? 0 : value;
+  const valueColorClass = balanceColor && !isRoundedZero
+    ? displayedValue < 0
       ? dark ? "text-red-400" : "text-red-600"
       : dark ? "text-green-400" : "text-green-700"
     : dark ? "text-white" : "text-slate-900";
@@ -1258,7 +1260,7 @@ function MetricCard({
       <div className="relative z-10 flex items-start justify-between gap-2">
         <div>
           <p className={`text-sm ${dark ? "text-slate-300" : "text-slate-500"}`}>{title}</p>
-          <p className={`mt-3 truncate text-xl font-bold tracking-tight sm:text-2xl ${valueColorClass}`}>{money(value)}</p>
+          <p className={`mt-3 truncate text-xl font-bold tracking-tight sm:text-2xl ${valueColorClass}`}>{money(displayedValue)}</p>
           <p className={`mt-1.5 text-xs ${dark ? "text-slate-400" : "text-slate-500"}`}>{subtitle}</p>
         </div>
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${dark ? "bg-white/5" : "bg-slate-50"} ${colorClass}`}>
