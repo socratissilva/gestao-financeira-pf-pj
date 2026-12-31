@@ -19,7 +19,11 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { getCategoriaDespesaLabel } from "@/constants/categorias-despesas";
-import { obterCompetenciaFatura } from "@/utils/faturas-cartao";
+import {
+    calcularSaldoDespesasPendentes,
+    calcularTotalAntecipadoFaturas,
+    obterCompetenciaFatura,
+} from "@/utils/faturas-cartao";
 
 const hoje = new Date();
 const anoAtual = String(hoje.getFullYear());
@@ -358,6 +362,18 @@ export default function DespesasPage() {
             0
         );
     }, [despesasFiltradas]);
+
+    const totalAntecipado = useMemo(
+        () => calcularTotalAntecipadoFaturas(despesasFiltradas, pagamentosAntecipados),
+        [despesasFiltradas, pagamentosAntecipados]
+    );
+
+    const totalPagoComAntecipacoes = totalPago + totalAntecipado;
+
+    const totalAPagar = useMemo(
+        () => calcularSaldoDespesasPendentes(despesasFiltradas, pagamentosAntecipados),
+        [despesasFiltradas, pagamentosAntecipados]
+    );
 
     const despesasAgrupadas = useMemo(() => {
         const grupos: Record<string, any[]> = {};
@@ -1032,8 +1048,8 @@ export default function DespesasPage() {
                             <div className="flex items-start justify-between gap-3">
                                 <div>
                                     <p className="text-sm font-medium text-slate-500">Total pago</p>
-                                    <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-700">{formatCurrency(totalPago)}</p>
-                                    <p className="mt-1 text-xs text-slate-500">Valores já confirmados</p>
+                                    <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-700">{formatCurrency(totalPagoComAntecipacoes)}</p>
+                                    <p className="mt-1 text-xs text-slate-500">Inclui pagamentos antecipados de faturas</p>
                                 </div>
                                 <span className="rounded-xl bg-emerald-50 p-3 text-emerald-600">
                                     <CheckCircle size={20} />
@@ -1044,8 +1060,8 @@ export default function DespesasPage() {
                             <div className="flex items-start justify-between gap-3">
                                 <div>
                                     <p className="text-sm font-medium text-slate-500">A pagar</p>
-                                    <p className="mt-2 text-2xl font-bold tracking-tight text-amber-700">{formatCurrency(Math.max(totalDespesas - totalPago, 0))}</p>
-                                    <p className="mt-1 text-xs text-slate-500">Diferença entre provisionado e pago</p>
+                                    <p className="mt-2 text-2xl font-bold tracking-tight text-amber-700">{formatCurrency(totalAPagar)}</p>
+                                    <p className="mt-1 text-xs text-slate-500">Saldo após pagamentos e antecipações</p>
                                 </div>
                                 <span className="rounded-xl bg-amber-50 p-3 text-amber-600">
                                     <Clock3 size={20} />

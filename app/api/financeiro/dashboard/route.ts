@@ -7,8 +7,12 @@ import { connectDB } from "@/lib/mongodb";
 import ReceitaPrevista from "@/models/ReceitaPrevista";
 import ReceitaRealizada from "@/models/ReceitaRealizada";
 import DespesaPrevista from "@/models/DespesaPrevista";
+import PagamentoAntecipadoFatura from "@/models/PagamentoAntecipadoFatura";
 import { criarChaveCategoriaDespesa } from "@/constants/categorias-despesas";
 import { gerarSobrasMesAnterior } from "@/lib/financeiro/sobras-mes-anterior";
+import {
+  calcularTotalAntecipadoFaturas,
+} from "@/utils/faturas-cartao";
 
 export const runtime = "nodejs";
 
@@ -201,12 +205,17 @@ export async function GET(req: Request) {
       despesas_previstas,
       todasReceitasPrevistas,
       todasDespesasPrevistas,
+      pagamentos_antecipados,
     ] = await Promise.all([
       ReceitaPrevista.find(receitasPrevistasQuery),
       ReceitaRealizada.find(query),
       DespesaPrevista.find(query),
       ReceitaPrevista.find({ userId: session.user.id }),
       DespesaPrevista.find({ userId: session.user.id }),
+      PagamentoAntecipadoFatura.find({
+        userId: session.user.id,
+        mesAno: filtroMesAno,
+      }),
     ]);
 
     const sobrasMesAnterior = gerarSobrasMesAnterior(
@@ -316,13 +325,30 @@ export async function GET(req: Request) {
         0
       );
 
+    const despesasParaCalculo = despesas_previstas.map((despesa) => ({
+      mesAno: despesa.mesAno,
+      valor: Number(despesa.valor || 0),
+      valorPago: despesa.valorPago,
+      formaPagamento: despesa.formaPagamento,
+      cartaoId: despesa.cartaoId ? String(despesa.cartaoId) : null,
+    }));
+    const pagamentosAntecipadosParaCalculo = pagamentos_antecipados.map(
+      (pagamento) => ({
+        mesAno: pagamento.mesAno,
+        valor: Number(pagamento.valor || 0),
+        cartaoId: String(pagamento.cartaoId),
+      })
+    );
+    const totalDespesaAntecipada = calcularTotalAntecipadoFaturas(
+      despesasParaCalculo,
+      pagamentosAntecipadosParaCalculo
+    );
     const totalDespesaPaga = despesas_previstas
       .filter((d) => d.valorPago)
       .reduce(
         (acc, d) => acc + (d.valorPago || 0),
         0
-      );
-
+      ) + totalDespesaAntecipada;
     // =========================
     // GRÁFICO
     // =========================
@@ -377,6 +403,20 @@ export async function GET(req: Request) {
       if (d.valorPago != null) {
         dadosPorMes[mesAno].despesaPaga += Number(d.valorPago);
       }
+    });
+
+    Object.keys(dadosPorMes).forEach((mesAno) => {
+      const despesasDoMes = despesasParaCalculo.filter(
+        (despesa) => getMesAnoFormatted(new Date(despesa.mesAno)) === mesAno
+      );
+      const pagamentosDoMes = pagamentosAntecipadosParaCalculo.filter(
+        (pagamento) => getMesAnoFormatted(new Date(pagamento.mesAno)) === mesAno
+      );
+
+      dadosPorMes[mesAno].despesaPaga += calcularTotalAntecipadoFaturas(
+        despesasDoMes,
+        pagamentosDoMes
+      );
     });
 
     const dadosGraficoMes = Object.values(
@@ -589,9 +629,7 @@ export async function GET(req: Request) {
           totalReceitaRealizada,
           totalDespesaPrevista,
           totalDespesaPaga,
-          saldoEstimado:
-            totalReceitaPrevista -
-            totalDespesaPrevista,
+          saldoEstimado: totalReceitaPrevista - totalDespesaPrevista,
           saldoRealizado:
             totalReceitaRealizada -
             totalDespesaPaga,

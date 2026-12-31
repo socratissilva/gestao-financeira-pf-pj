@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calcularSaldoFaturasCartao } from "../utils/faturas-cartao";
+import {
+  calcularSaldoDespesasPendentes,
+  calcularSaldoFaturasCartao,
+  calcularTotalAntecipadoFaturas,
+} from "../utils/faturas-cartao";
 
 test("abate antecipações na competência correta sem compensar outra fatura", () => {
   const despesas = [
@@ -37,5 +41,45 @@ test("soma pagamentos antecipados parciais e limita o saldo a zero", () => {
       [{ mesAno: "2026-03-01T00:00:00.000Z", valor: 150 }]
     ),
     0
+  );
+});
+
+test("calcula o saldo pendente abatendo antecipações por cartão e competência", () => {
+  const despesas = [
+    {
+      mesAno: "2026-12-01T00:00:00.000Z",
+      dataProjecao: "2027-01-01T00:00:00.000Z",
+      valor: 6904.7,
+      formaPagamento: "CREDITO",
+      cartaoId: "nubank",
+    },
+    {
+      mesAno: "2027-01-01T00:00:00.000Z",
+      valor: 100,
+      formaPagamento: "CREDITO",
+      cartaoId: "outro-cartao",
+    },
+    { mesAno: "2027-01-01T00:00:00.000Z", valor: 100, valorPago: 50 },
+  ];
+  const pagamentosAntecipados = [
+    {
+      mesAno: "2027-01-01T00:00:00.000Z",
+      valor: 2000,
+      cartaoId: "nubank",
+    },
+    {
+      mesAno: "2027-01-01T00:00:00.000Z",
+      valor: 150,
+      cartaoId: "outro-cartao",
+    },
+  ];
+
+  assert.equal(
+    calcularSaldoDespesasPendentes(despesas, pagamentosAntecipados),
+    4954.7
+  );
+  assert.equal(
+    calcularTotalAntecipadoFaturas(despesas, pagamentosAntecipados),
+    2150
   );
 });

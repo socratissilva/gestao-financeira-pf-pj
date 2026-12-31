@@ -1,13 +1,11 @@
 interface ReceitaRecebida {
   mesAno: Date | string;
-  dataRecebimento?: Date | string | null;
-  valorRecebido?: number | null;
+  valor?: number | null;
 }
 
 interface DespesaPaga {
   mesAno: Date | string;
-  dataPagamento?: Date | string | null;
-  valorPago?: number | null;
+  valor?: number | null;
 }
 
 export interface SobraMesAnterior {
@@ -50,40 +48,30 @@ export function gerarSobrasMesAnterior(
   receitas: readonly ReceitaRecebida[],
   despesas: readonly DespesaPaga[]
 ): SobraMesAnterior[] {
-  const recebidosPorMes = new Map<string, number>();
-  const pagosPorMes = new Map<string, number>();
+  const receitasPrevistasPorMes = new Map<string, number>();
+  const despesasPrevistasPorMes = new Map<string, number>();
 
   for (const receita of receitas) {
-    const valorRecebido = toCents(receita.valorRecebido);
-    if (valorRecebido <= 0) continue;
+    const competencia = getMonthKey(receita.mesAno);
 
-    const competencia =
-      receita.dataRecebimento
-        ? getMonthKey(receita.dataRecebimento)
-        : getMonthKey(receita.mesAno);
-
-    recebidosPorMes.set(
+    receitasPrevistasPorMes.set(
       competencia,
-      (recebidosPorMes.get(competencia) ?? 0) + valorRecebido
+      (receitasPrevistasPorMes.get(competencia) ?? 0) + toCents(receita.valor)
     );
   }
 
   for (const despesa of despesas) {
-    const valorPago = toCents(despesa.valorPago);
-    if (valorPago <= 0) continue;
-
-    // O saldo mensal do dashboard agrupa pagamentos pela competência.
     const competencia = getMonthKey(despesa.mesAno);
 
-    pagosPorMes.set(
+    despesasPrevistasPorMes.set(
       competencia,
-      (pagosPorMes.get(competencia) ?? 0) + valorPago
+      (despesasPrevistasPorMes.get(competencia) ?? 0) + toCents(despesa.valor)
     );
   }
 
   const mesesComMovimentacao = [
-    ...recebidosPorMes.keys(),
-    ...pagosPorMes.keys(),
+    ...receitasPrevistasPorMes.keys(),
+    ...despesasPrevistasPorMes.keys(),
   ].map(getMonthIndex);
 
   if (!mesesComMovimentacao.length) return [];
@@ -113,8 +101,8 @@ export function gerarSobrasMesAnterior(
     }
 
     saldoAcumulado +=
-      (recebidosPorMes.get(competencia) ?? 0) -
-      (pagosPorMes.get(competencia) ?? 0);
+      (receitasPrevistasPorMes.get(competencia) ?? 0) -
+      (despesasPrevistasPorMes.get(competencia) ?? 0);
   }
 
   return sobras;
