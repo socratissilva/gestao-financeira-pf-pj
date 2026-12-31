@@ -1258,7 +1258,7 @@ export default function DespesasPage() {
                                                             </td>
 
                                                             <td className="block rounded-xl bg-white p-3 font-semibold text-slate-900">
-                                                                <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-700">Provisionado</span>
+                                                                <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-700">Fatura após antecipações</span>
                                                                 <div>
                                                                     {totalFatura.toLocaleString("pt-BR", {
                                                                         style: "currency",

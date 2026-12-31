@@ -76,10 +76,20 @@ test("calcula o saldo pendente abatendo antecipações por cartão e competênci
 
   assert.equal(
     calcularSaldoDespesasPendentes(despesas, pagamentosAntecipados),
-    4954.7
+    4904.7
   );
   assert.equal(
     calcularTotalAntecipadoFaturas(despesas, pagamentosAntecipados),
     2150
   );
+});
+
+test("não considera saldo restante de despesa sem cartão com pagamento registrado", () => {
+  const despesas = [
+    { mesAno: "2027-01-01T00:00:00.000Z", valor: 759, valorPago: 743.82 },
+    { mesAno: "2027-01-01T00:00:00.000Z", valor: 50, valorPago: 28.34 },
+    { mesAno: "2027-01-01T00:00:00.000Z", valor: 90, valorPago: 0 },
+  ];
+
+  assert.equal(calcularSaldoDespesasPendentes(despesas, []), 90);
 });

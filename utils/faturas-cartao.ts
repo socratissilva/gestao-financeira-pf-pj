@@ -113,12 +113,13 @@ export function calcularSaldoDespesasPendentes(
   );
 
   const saldoOutrasDespesas = outrasDespesas.reduce(
-    (saldo, despesa) =>
-      saldo +
-      Math.max(
-        Number(despesa.valor || 0) - Number(despesa.valorPago || 0),
-        0
-      ),
+    (saldo, despesa) => {
+      if (Number(despesa.valorPago || 0) > 0) {
+        return saldo;
+      }
+
+      return saldo + Number(despesa.valor || 0);
+    },
     0
   );
   const saldoFaturas = calcularSaldoFaturasCartao(
