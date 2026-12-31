@@ -11,6 +11,7 @@ import PagamentoAntecipadoFatura from "@/models/PagamentoAntecipadoFatura";
 import { criarChaveCategoriaDespesa } from "@/constants/categorias-despesas";
 import { gerarSobrasMesAnterior } from "@/lib/financeiro/sobras-mes-anterior";
 import {
+  calcularSaldoDespesasPendentes,
   calcularTotalAntecipadoFaturas,
 } from "@/utils/faturas-cartao";
 
@@ -319,12 +320,6 @@ export async function GET(req: Request) {
         0
       );
 
-    const totalDespesaPrevista =
-      despesas_previstas.reduce(
-        (acc, d) => acc + getValorDespesaPrevista(d),
-        0
-      );
-
     const despesasParaCalculo = despesas_previstas.map((despesa) => ({
       mesAno: despesa.mesAno,
       valor: Number(despesa.valor || 0),
@@ -349,6 +344,11 @@ export async function GET(req: Request) {
         (acc, d) => acc + (d.valorPago || 0),
         0
       ) + totalDespesaAntecipada;
+      const totalDespesaPendente = calcularSaldoDespesasPendentes(
+        despesasParaCalculo,
+        pagamentosAntecipadosParaCalculo
+      );
+      const totalDespesaPrevista = totalDespesaPaga + totalDespesaPendente;
     // =========================
     // GRÁFICO
     // =========================
@@ -398,8 +398,6 @@ export async function GET(req: Request) {
 
       initMes(mesAno);
 
-      dadosPorMes[mesAno].despesaPrevista += getValorDespesaPrevista(d);
-
       if (d.valorPago != null) {
         dadosPorMes[mesAno].despesaPaga += Number(d.valorPago);
       }
@@ -417,6 +415,9 @@ export async function GET(req: Request) {
         despesasDoMes,
         pagamentosDoMes
       );
+      dadosPorMes[mesAno].despesaPrevista =
+        dadosPorMes[mesAno].despesaPaga +
+        calcularSaldoDespesasPendentes(despesasDoMes, pagamentosDoMes);
     });
 
     const dadosGraficoMes = Object.values(

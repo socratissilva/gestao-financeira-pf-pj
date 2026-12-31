@@ -348,13 +348,6 @@ export default function DespesasPage() {
         endMonth,
     ]);
 
-    const totalDespesas = useMemo(() => {
-        return despesasFiltradas.reduce(
-            (acc, item) => acc + Number(item.valor || 0),
-            0
-        );
-    }, [despesasFiltradas]);
-
     const totalPago = useMemo(() => {
         return despesasFiltradas.reduce(
             (acc, item) =>
@@ -374,6 +367,9 @@ export default function DespesasPage() {
         () => calcularSaldoDespesasPendentes(despesasFiltradas, pagamentosAntecipados),
         [despesasFiltradas, pagamentosAntecipados]
     );
+    const totalProvisionado = Math.round(
+        (totalPagoComAntecipacoes + totalAPagar) * 100
+    ) / 100;
 
     const despesasAgrupadas = useMemo(() => {
         const grupos: Record<string, any[]> = {};
@@ -1036,8 +1032,8 @@ export default function DespesasPage() {
                             <div className="flex items-start justify-between gap-3">
                                 <div>
                                     <p className="text-sm font-medium text-slate-500">Total provisionado</p>
-                                    <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{formatCurrency(totalDespesas)}</p>
-                                    <p className="mt-1 text-xs text-slate-500">Despesas previstas no período</p>
+                                    <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{formatCurrency(totalProvisionado)}</p>
+                                    <p className="mt-1 text-xs text-slate-500">Total pago + saldo a pagar no período</p>
                                 </div>
                                 <span className="rounded-xl bg-red-50 p-3 text-red-600">
                                     <TrendingDown size={20} />
